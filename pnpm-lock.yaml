@@ -9,6 +9,7 @@ overrides:
   vitest: ^5.0.5
   hono: 4.13.16
   ws: ^8.22.0
+  cross-spawn@>=7.0.0 <7.1.0: 7.1.2
   esbuild: ^0.28.2
   picomatch: ^4.0.7
   postcss: 8.5.31
