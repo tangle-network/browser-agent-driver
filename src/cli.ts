@@ -20,6 +20,7 @@ import { setCliVersion, setInvocation, getTelemetry } from './telemetry/index.js
 import { parseCliArgs } from './cli/args.js';
 import { readCliVersion } from './cli/version.js';
 import { RUN_MODES, DRIVER_PROFILES } from './cli/constants.js';
+import { withBrowserInstallHint } from './browser-install-hint.js';
 
 async function main(): Promise<void> {
   loadLocalEnvFiles(process.cwd());
@@ -194,6 +195,6 @@ process.on('beforeExit', () => {
 });
 
 main().catch((err) => {
-  cliError(err instanceof Error ? err.message : String(err));
+  cliError(withBrowserInstallHint(err instanceof Error ? err.message : String(err)));
   void getTelemetry().close().finally(() => process.exit(1));
 });

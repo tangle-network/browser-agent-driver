@@ -84,7 +84,7 @@ jobs:
           ### npm
           ```bash
           npm i -g @tangle-network/browser-agent-driver
-          npx playwright install chromium
+          (cd "$(npm root -g)/@tangle-network/browser-agent-driver" && npx playwright install chromium && npx patchright install chromium)
           ```
 
           ### Uninstall

@@ -12,6 +12,7 @@ import { chromium, type Browser, type BrowserContext, type Page } from 'playwrig
 import { dismissModals } from './design/page-interaction.js'
 import type { RevealStats } from './design/types.js'
 import { cliError } from './cli-ui.js'
+import { withBrowserInstallHint } from './browser-install-hint.js'
 
 type WaitUntil = 'load' | 'domcontentloaded' | 'networkidle' | 'commit'
 
@@ -130,7 +131,7 @@ export async function handleSnapshotCommand(opts: SnapshotOptions): Promise<numb
     result = await runSnapshot(opts)
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
-    cliError(`snapshot failed: ${message}`)
+    cliError(`snapshot failed: ${withBrowserInstallHint(message)}`)
     return 1
   }
 

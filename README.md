@@ -28,7 +28,9 @@ curl -fsSL https://raw.githubusercontent.com/tangle-network/browser-agent-driver
 
 # or via npm
 npm install -g @tangle-network/browser-agent-driver
-npx playwright install chromium
+# `bad run` uses patchright's Chromium build and the other commands use Playwright's;
+# install both from the package directory so they match its pinned versions
+(cd "$(npm root -g)/@tangle-network/browser-agent-driver" && npx playwright install chromium && npx patchright install chromium)
 
 # as a library
 pnpm add @tangle-network/browser-agent-driver

@@ -95,16 +95,21 @@ WRAPPER
 chmod +x "${INSTALL_DIR}/bad"
 ok "Installed bad CLI to ${INSTALL_DIR}/bad"
 
-# --- Playwright ---
+# --- Chromium ---
+# `bad run` launches through patchright and the other commands through
+# Playwright; each needs its own Chromium build. Run both installers from the
+# package directory so they match the versions it pinned.
 
+BROWSER_INSTALL_CMD="(cd \"${LIB_DIR}\" && npx playwright install chromium && npx patchright install chromium)"
 if command -v npx >/dev/null 2>&1; then
-  if npx playwright install --dry-run chromium >/dev/null 2>&1 || true; then
-    info "Installing Playwright Chromium browser..."
-    npx playwright install chromium 2>&1 | tail -1 || warn "Playwright install failed — run manually: npx playwright install chromium"
-    ok "Playwright Chromium installed"
+  info "Installing Chromium for Playwright and patchright..."
+  if (cd "$LIB_DIR" && npx playwright install chromium && npx patchright install chromium); then
+    ok "Chromium installed"
+  else
+    warn "Chromium install failed — run manually: ${BROWSER_INSTALL_CMD}"
   fi
 else
-  warn "npx not found — install Playwright manually: npx playwright install chromium"
+  warn "npx not found — install Chromium manually: ${BROWSER_INSTALL_CMD}"
 fi
 
 # --- PATH check ---
