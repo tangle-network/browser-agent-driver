@@ -1,5 +1,11 @@
 # @tangle-network/browser-agent-driver
 
+## 0.38.4
+
+### Patch Changes
+
+- [#190](https://github.com/tangle-network/browser-agent-driver/pull/190) [`98f0113`](https://github.com/tangle-network/browser-agent-driver/commit/98f011389dcd59645a164ea95db0322f615d171c) Thanks [@drewstone](https://github.com/drewstone)! - Correct the packaged discovery files: point agents at browser.tangle.tools instead of a redirected page, state the Node.js 22.12 floor, and list the environment variables the CLI reads.
+
 ## 0.38.3
 
 ### Patch Changes
