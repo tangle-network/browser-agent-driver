@@ -2,14 +2,17 @@
   "schema_version": "2026-06-16",
   "name": "Tangle Browser Agent",
   "description": "Browser automation driver and bad CLI for agentic web tasks, UI regression testing, wallet flows, and evidence capture.",
-  "homepage": "https://tangle.tools/services/browser-agent",
+  "homepage": "https://browser.tangle.tools/",
   "manifest": "https://tangle.tools/.well-known/tangle-browser-agent.json",
-  "llms": "https://tangle.tools/llms.txt",
+  "llms": "https://browser.tangle.tools/llms.txt",
+  "agent_setup": "https://browser.tangle.tools/agent-setup.md",
   "repo": "https://github.com/tangle-network/browser-agent-driver",
   "npm": "@tangle-network/browser-agent-driver",
+  "requires": {
+    "node": ">=22.12.0"
+  },
   "install": [
-    "npm install -g @tangle-network/browser-agent-driver",
-    "npx playwright install chromium"
+    "npm install -g @tangle-network/browser-agent-driver"
   ],
   "cli": {
     "bin": "bad",
@@ -31,6 +34,19 @@
     "openai_key": "OPENAI_API_KEY",
     "anthropic_key": "ANTHROPIC_API_KEY",
     "google_key": "GOOGLE_GENERATIVE_AI_API_KEY",
-    "proxy_url": "BAD_PROXY_URL"
-  }
+    "proxy_url": "BAD_PROXY_URL",
+    "gemini_key": "GEMINI_API_KEY",
+    "replay_cache_dir": "BAD_MEMORY_DIR"
+  },
+  "related": [
+    {
+      "name": "Tangle hub",
+      "llms": "https://tangle.tools/llms.txt"
+    },
+    {
+      "name": "Tangle Router",
+      "llms": "https://router.tangle.tools/llms.txt",
+      "manifest": "https://router.tangle.tools/.well-known/tangle-agent.json"
+    }
+  ]
 }

@@ -1,27 +1,26 @@
-# Tangle Browser Agent
+# Tangle Browser Agent driver
 
-Tangle Browser Agent is the `@tangle-network/browser-agent-driver` package and `bad` CLI for agentic browser automation, UI testing, wallet flows, extraction, and evidence capture.
+> `@tangle-network/browser-agent-driver` is the open driver package and `bad` CLI behind Tangle Browser Agent: goal-directed browser runs in Chromium for automation, UI testing, wallet flows and extraction, with a recording, screenshots, a trace and a report as evidence. It needs Node.js 22.12 or newer. The hosted product, its CI API and its setup guide start at https://browser.tangle.tools/llms.txt.
 
-## Canonical discovery
+Install with `npm install -g @tangle-network/browser-agent-driver`; it puts the `bad` command on PATH. Do not install the unscoped `bad` npm package; it is unrelated to Tangle. If a run reports a missing browser executable, run the install command it prints.
 
-- Live manifest: https://tangle.tools/.well-known/tangle-browser-agent.json
-- Product page: https://tangle.tools/services/browser-agent
-- Source: https://github.com/tangle-network/browser-agent-driver
-- npm: https://www.npmjs.com/package/@tangle-network/browser-agent-driver
+Check the install without a key: `bad snapshot --url https://example.com --json` exits 0 and prints JSON whose title is `Example Domain`. Safe discovery commands: `bad --help`, `bad run --help`, `bad snapshot --help`.
 
-## Install
+A real run needs a model key. The CLI reads `OPENAI_API_KEY`, `ANTHROPIC_API_KEY` or `GOOGLE_GENERATIVE_AI_API_KEY` (or `GEMINI_API_KEY`), and takes `--base-url` for any OpenAI-compatible endpoint such as Tangle Router. Verified replays are kept under `BAD_MEMORY_DIR` (default `.agent-memory`); `BAD_PROXY_URL` sets a browser proxy.
 
-```bash
-npm install -g @tangle-network/browser-agent-driver
-npx playwright install chromium
-```
+## Start here
 
-Do not install the unscoped `bad` package from npm. It is unrelated to Tangle.
+- [Browser Agent llms.txt](https://browser.tangle.tools/llms.txt): the hosted product, the CI API and a working first run
+- [Agent setup skill](https://browser.tangle.tools/agent-setup.md): install, one owner approval, a scoped key, a verified first run
+- [Driver source and CLI reference](https://github.com/tangle-network/browser-agent-driver): README, flags and examples
+- [Driver manifest](https://tangle.tools/.well-known/tangle-browser-agent.json): machine-readable package contract
 
-## Safe discovery commands
+## Other Tangle products
 
-```bash
-bad --help
-bad run --help
-bad snapshot --help
-```
+- [Tangle hub](https://tangle.tools/llms.txt): every Tangle product and which one to use
+- [Tangle Router](https://router.tangle.tools/llms.txt): OpenAI-compatible model endpoint the CLI can use
+
+## Optional
+
+- [Hillclimb bench record](https://github.com/tangle-network/browser-agent-driver/blob/main/docs/bench-2026-10-11-hillclimb-program.md): measured pass rate, cost and wall against browser-use
+- [Package metadata](https://registry.npmjs.org/@tangle-network/browser-agent-driver/latest): current published version, `bin` and Node engine
