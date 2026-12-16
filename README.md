@@ -253,7 +253,7 @@ Web UI with per-turn screenshots, action JSON, reasoning, element highlights. A 
 
 ## Agent Discovery
 
-Agents integrating Browser Agent should start from the live manifest at https://browser.tangle.tools/llms.txt. The same discovery manifest (`llms.txt` + `tangle-agent.json`) ships in the npm package under `discovery/`.
+Agents integrating Browser Agent should start from https://browser.tangle.tools/llms.txt, which covers the hosted product and its CI API. The npm package ships a driver-only `llms.txt` and `tangle-agent.json` under `discovery/` that point back to it; `tests/discovery.test.ts` keeps their package name, command, Node version and environment variables in line with `package.json` and the source.
 
 ## Development
 
