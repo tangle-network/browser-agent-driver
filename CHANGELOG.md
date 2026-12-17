@@ -1,5 +1,11 @@
 # @tangle-network/browser-agent-driver
 
+## 0.38.5
+
+### Patch Changes
+
+- [#192](https://github.com/tangle-network/browser-agent-driver/pull/192) [`3dd4fd8`](https://github.com/tangle-network/browser-agent-driver/commit/3dd4fd890dad993b1584a95c65175c6c94d5f8fc) Thanks [@drewstone](https://github.com/drewstone)! - When a command fails because its Chromium build is not installed, `bad` now prints the exact command that installs it. `bad run` launches through patchright and the other commands through Playwright, and each needs its own Chromium build. The printed command runs both installers from the package directory: `(cd "<package dir>" && npx playwright install chromium && npx patchright install chromium)`. The README, `scripts/install.sh` and the release notes now install both builds the same way. Before, they ran `npx playwright install chromium` alone, which left `bad run` failing with `Executable doesn't exist at .../chromium_headless_shell-1248/...`.
+
 ## 0.38.4
 
 ### Patch Changes
