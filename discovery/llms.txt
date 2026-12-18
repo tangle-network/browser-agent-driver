@@ -13,7 +13,7 @@ For sharing, pass `--bad-app-url <url>` or set `BAD_APP_BASE_URL` to your share 
 ## Start here
 
 - [Driver source and CLI reference](https://github.com/tangle-network/browser-agent-driver): README, flags and examples
-- [Driver manifest](https://github.com/tangle-network/browser-agent-driver/blob/main/discovery/tangle-agent.json): machine-readable package contract
+- [Driver manifest](https://tangle.tools/.well-known/tangle-browser-agent.json): machine-readable package contract
 
 ## Other Tangle products
 

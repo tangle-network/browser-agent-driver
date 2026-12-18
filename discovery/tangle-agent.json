@@ -3,8 +3,8 @@
   "name": "Tangle Browser Agent",
   "description": "Browser automation driver and bad CLI for agentic web tasks, UI regression testing, wallet flows, and evidence capture.",
   "homepage": "https://github.com/tangle-network/browser-agent-driver#readme",
-  "manifest": "https://github.com/tangle-network/browser-agent-driver/blob/main/discovery/tangle-agent.json",
-  "llms": "https://github.com/tangle-network/browser-agent-driver/blob/main/discovery/llms.txt",
+  "manifest": "https://tangle.tools/.well-known/tangle-browser-agent.json",
+  "llms": "https://raw.githubusercontent.com/tangle-network/browser-agent-driver/main/discovery/llms.txt",
   "repo": "https://github.com/tangle-network/browser-agent-driver",
   "npm": "@tangle-network/browser-agent-driver",
   "requires": {
