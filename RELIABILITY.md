@@ -31,9 +31,9 @@ Local presets for faster iteration:
 - `pnpm bench:validate -- --cases <cases.json> --reps 3 --out agent-results/<label>` — multi-rep validation
 
 Tier2 local auth loop:
-- `pnpm auth:save-state`
-- `pnpm auth:check-state ./.auth/ai-tangle-tools.json ai.tangle.tools`
-- `bad run --cases <cases.json> --storage-state ./.auth/ai-tangle-tools.json`
+- `pnpm auth:save-state https://app.example.com ./.auth/session.json`
+- `pnpm auth:check-state ./.auth/session.json app.example.com`
+- `bad run --cases <cases.json> --storage-state ./.auth/session.json`
 
 Local runs append snapshots to `./agent-results/`; compare against the previous run's artifacts rather than manual diffing.
 

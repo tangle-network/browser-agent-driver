@@ -12,7 +12,7 @@ export interface ShareCommandOptions {
 export async function runShareCommand(opts: ShareCommandOptions): Promise<void> {
   const runId = opts.runId;
   if (!runId) {
-    cliError('usage: bad share <run-id> [--visibility metadata|full|artifacts] [--json]');
+    cliError('usage: bad share <run-id> [--bad-app-url <url>] [--visibility metadata|full|artifacts] [--json]');
     process.exit(1);
   }
   const { handleShareCommand, ShareError } = await import('../../cli-share.js');

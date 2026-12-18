@@ -3,7 +3,7 @@
  *
  * Subscribes to the run's TurnEventBus and POSTs each event as JSON to a
  * user-specified URL. Used by `bad run --stream <url>` so a remote
- * dashboard (e.g., browser.tangle.tools/runs/:id) can watch the agent
+ * dashboard can watch the agent
  * work in real time — no need to wait for the run to finish + upload an
  * artifact bundle.
  *
@@ -22,7 +22,7 @@
 import type { TurnEvent, TurnEventBus } from './events.js'
 
 export interface WebhookStreamerOptions {
-  /** Full URL to POST events to. e.g. https://browser.tangle.tools/api/runs/:id/stream */
+  /** Full URL of the endpoint that receives events. */
   url: string
   /** Optional shared-secret token sent as `Authorization: Bearer <token>`. */
   authToken?: string
@@ -52,7 +52,8 @@ export class WebhookStreamer {
   private unsubscribe?: () => void
 
   constructor(opts: WebhookStreamerOptions & { streamId: string }) {
-    this.url = opts.url
+    if (!opts.url?.trim()) throw new Error('Stream endpoint required. Pass --stream <url>.')
+    this.url = opts.url.trim()
     this.authToken = opts.authToken
     this.streamId = opts.streamId
     this.timeoutMs = opts.timeoutMs ?? 3000

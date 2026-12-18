@@ -15,7 +15,6 @@
  * Usage:
  *   node bench/wallet/run-wallet-validation.mjs                    # all cases
  *   node bench/wallet/run-wallet-validation.mjs --suite defi       # DeFi-only
- *   node bench/wallet/run-wallet-validation.mjs --suite tangle     # Tangle-only
  *   node bench/wallet/run-wallet-validation.mjs --anvil            # auto-start Anvil fork
  *   node bench/wallet/run-wallet-validation.mjs --dry-run          # print plan only
  */
@@ -49,7 +48,6 @@ const dryRun = hasFlag('dry-run')
 
 const suiteFiles = {
   defi: path.join(__dirname, 'cases-local-anvil.json'),
-  tangle: path.join(__dirname, 'cases-tangle.json'),
 }
 
 function loadCases() {

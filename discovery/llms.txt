@@ -1,6 +1,6 @@
 # Tangle Browser Agent driver
 
-> `@tangle-network/browser-agent-driver` is the open driver package and `bad` CLI behind Tangle Browser Agent: goal-directed browser runs in Chromium for automation, UI testing, wallet flows and extraction, with a recording, screenshots, a trace and a report as evidence. It needs Node.js 22.12 or newer. The hosted product, its CI API and its setup guide start at https://browser.tangle.tools/llms.txt.
+> `@tangle-network/browser-agent-driver` is the open driver package and `bad` CLI behind Tangle Browser Agent: goal-directed browser runs in Chromium for automation, UI testing, wallet flows and extraction, with a recording, screenshots, a trace and a report as evidence. It needs Node.js 22.12 or newer.
 
 Install with `npm install -g @tangle-network/browser-agent-driver`; it puts the `bad` command on PATH. Do not install the unscoped `bad` npm package; it is unrelated to Tangle. If a run reports a missing browser executable, run the install command it prints.
 
@@ -8,10 +8,10 @@ Check the install without a key: `bad snapshot --url https://example.com --json`
 
 A real run needs a model key. The CLI reads `OPENAI_API_KEY`, `ANTHROPIC_API_KEY` or `GOOGLE_GENERATIVE_AI_API_KEY` (or `GEMINI_API_KEY`), and takes `--base-url` for any OpenAI-compatible endpoint such as Tangle Router. Verified replays are kept under `BAD_MEMORY_DIR` (default `.agent-memory`); `BAD_PROXY_URL` sets a browser proxy.
 
+For sharing, pass `--bad-app-url <url>` or set `BAD_APP_BASE_URL` to your share service and supply its `BAD_APP_API_KEY`. For streaming, pass the full webhook URL with `--stream <url>`.
+
 ## Start here
 
-- [Browser Agent llms.txt](https://browser.tangle.tools/llms.txt): the hosted product, the CI API and a working first run
-- [Agent setup skill](https://browser.tangle.tools/agent-setup.md): install, one owner approval, a scoped key, a verified first run
 - [Driver source and CLI reference](https://github.com/tangle-network/browser-agent-driver): README, flags and examples
 - [Driver manifest](https://tangle.tools/.well-known/tangle-browser-agent.json): machine-readable package contract
 

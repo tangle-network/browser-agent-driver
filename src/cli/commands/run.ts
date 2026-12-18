@@ -18,7 +18,16 @@ import { readCliVersion } from '../version.js';
 import { syncLocalBenchmarkRun } from '../benchmark-sync.js';
 import type { CliValues } from '../args.js';
 
+function streamEndpoint(values: CliValues): string | undefined {
+  const streamUrl = values.stream?.trim();
+  if ((values.stream !== undefined || values['stream-token'] !== undefined) && !streamUrl) {
+    throw new Error('Stream endpoint required. Pass --stream <url>.');
+  }
+  return streamUrl;
+}
+
 export async function runRunCommand(values: CliValues): Promise<void> {
+  const streamUrl = streamEndpoint(values);
   // Validate inputs
   if (!values.goal && !values.cases && !values['cases-json'] && !values['resume-run'] && !values['fork-run']) {
     cliError('provide --goal "..." --url "..." for a single task, --cases ./cases.json (or --cases-json \'[...]\') for a suite, or --resume-run / --fork-run <runId>.');
@@ -67,7 +76,6 @@ export async function runRunCommand(values: CliValues): Promise<void> {
   // observes all turns of all test cases. When `--stream <url>` is passed
   // the bus is always created so the webhook streamer can subscribe.
   const liveEnabled = values.live === true;
-  const streamUrl = typeof values.stream === 'string' && values.stream.length > 0 ? values.stream : undefined;
   const needsBus = liveEnabled || !!streamUrl;
   const liveBus = needsBus ? new TurnEventBus() : undefined;
   const liveCancelController = liveEnabled ? new AbortController() : undefined;

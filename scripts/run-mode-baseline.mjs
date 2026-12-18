@@ -29,9 +29,8 @@ const providerOverride = getArg('provider');
 const baseUrlOverride = getArg('base-url');
 const apiKeyOverride = getArg('api-key');
 const fallbackGoal = 'Navigate to /partner/coinbase and verify Coinbase templates are visible.';
-const fallbackUrl = 'https://ai.tangle.tools';
 let goal = explicitGoal ?? fallbackGoal;
-let url = explicitUrl ?? fallbackUrl;
+let url = explicitUrl;
 const model = getArg('model', 'gpt-5.2');
 const configPath = getArg('config');
 const persona = getArg('persona', 'auto');
@@ -74,7 +73,7 @@ if (casesPathArg) {
   }
   const firstCase = cases[0];
   if (!explicitGoal) goal = String(firstCase.goal ?? goal);
-  if (!explicitUrl) url = String(firstCase.startUrl ?? url);
+  if (!explicitUrl) url = firstCase.startUrl;
   // Substitute __FIXTURE_BASE_URL__ if the case uses the placeholder.
   // Mirrors run-scenario-track.mjs so single-scenario runs reach the static
   // fixture server the same way the gate does.
@@ -101,6 +100,10 @@ if (casesPathArg) {
     selectedCaseName: firstCase.name ?? null,
     totalCasesInFile: cases.length,
   };
+}
+
+if (typeof url !== 'string' || !url.trim()) {
+  throw new Error('Benchmark target required. Pass --url <url> or provide a case with startUrl.');
 }
 
 // Same substitution for explicitly-passed --url so callers can mix

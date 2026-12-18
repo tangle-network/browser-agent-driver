@@ -61,7 +61,8 @@ describe('discovery files', () => {
     }
     expect(sections.length).toBeGreaterThan(0);
     expect(sections.at(-1)).toBe('Optional');
-    expect(llms).toContain('https://browser.tangle.tools/llms.txt');
+    expect(llms).toContain(manifest.repo);
+    expect(llms).toContain(manifest.manifest);
     expect(llms).toContain('https://tangle.tools/llms.txt');
   });
 });

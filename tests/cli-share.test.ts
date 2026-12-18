@@ -32,13 +32,25 @@ describe('createShareLink', () => {
   const originalKey = process.env.BAD_APP_API_KEY
 
   beforeEach(() => {
+    vi.stubEnv('BAD_APP_BASE_URL', 'https://share.example.test')
     delete process.env.BAD_APP_API_KEY
   })
 
   afterEach(() => {
+    vi.unstubAllEnvs()
     globalThis.fetch = originalFetch
     if (originalKey === undefined) delete process.env.BAD_APP_API_KEY
     else process.env.BAD_APP_API_KEY = originalKey
+  })
+
+  it('requires an endpoint before checking credentials or sending a request', async () => {
+    vi.stubEnv('BAD_APP_BASE_URL', '')
+    const fetch = vi.fn()
+    globalThis.fetch = fetch
+    await expect(createShareLink({ runId: 'run_x' })).rejects.toThrow(
+      'Share endpoint required. Pass --bad-app-url <url> or set BAD_APP_BASE_URL.',
+    )
+    expect(fetch).not.toHaveBeenCalled()
   })
 
   it('throws ShareError with setup hint when no API key present', async () => {
@@ -51,7 +63,7 @@ describe('createShareLink', () => {
       status: 201,
       body: {
         id: 'sh-abc',
-        url: 'https://browser.tangle.tools/api/share/sh-abc',
+        url: 'https://share.example.test/api/share/sh-abc',
         expiresAt: '2026-05-01T00:00:00Z',
         visibility: 'metadata',
       },
@@ -71,6 +83,7 @@ describe('createShareLink', () => {
     globalThis.fetch = fetchMock as unknown as typeof fetch
     await createShareLink({ runId: 'run_x', apiKey: 'bad_sk_test' })
     const call = fetchMock.mock.calls[0]
+    expect(call[0]).toBe('https://share.example.test/api/ci/share-links')
     const init = call[1] as { body: string }
     expect(JSON.parse(init.body)).toMatchObject({ visibility: 'metadata' })
   })

@@ -36,10 +36,7 @@ export interface ShareOptions {
    * for competitive-research material where reasoning is proprietary.
    */
   visibility?: 'artifacts' | 'metadata' | 'full'
-  /**
-   * bad-app base URL. Defaults to env BAD_APP_BASE_URL or
-   * https://browser.tangle.tools. Override for staging / local dev.
-   */
+  /** Share service base URL. Falls back to BAD_APP_BASE_URL. */
   baseUrl?: string
   /**
    * API key (bad_sk_...) used to authenticate POST /api/ci/share-links.
@@ -61,8 +58,6 @@ export interface ShareResult {
   visibility: string
   copiedToClipboard: boolean
 }
-
-const DEFAULT_BASE_URL = 'https://browser.tangle.tools'
 
 /**
  * Copy to the macOS clipboard via pbcopy. On Linux falls back to xclip /
@@ -108,7 +103,10 @@ export async function createShareLink(opts: ShareOptions): Promise<{
   expiresAt: string
   visibility: string
 }> {
-  const baseUrl = (opts.baseUrl || process.env.BAD_APP_BASE_URL || DEFAULT_BASE_URL).replace(/\/+$/, '')
+  const baseUrl = (opts.baseUrl ?? process.env.BAD_APP_BASE_URL)?.trim().replace(/\/+$/, '')
+  if (!baseUrl) {
+    throw new ShareError('Share endpoint required. Pass --bad-app-url <url> or set BAD_APP_BASE_URL.')
+  }
   const apiKey = opts.apiKey || process.env.BAD_APP_API_KEY
   if (!apiKey) {
     throw new ShareError(

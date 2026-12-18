@@ -47,7 +47,8 @@ export async function handleAuthSave(opts: {
   output?: string
   headless?: boolean
 }): Promise<void> {
-  const url = opts.url || 'https://ai.tangle.tools'
+  const url = opts.url?.trim()
+  if (!url) throw new Error('Login page required. Pass --url <url>.')
   const outPath = resolve(opts.output)
   fs.mkdirSync(path.dirname(outPath), { recursive: true })
 
