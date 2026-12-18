@@ -1,5 +1,11 @@
 # @tangle-network/browser-agent-driver
 
+## 0.38.6
+
+### Patch Changes
+
+- [#194](https://github.com/tangle-network/browser-agent-driver/pull/194) [`8611217`](https://github.com/tangle-network/browser-agent-driver/commit/86112175300f5c68ba39e52cd700d35f2d32cd33) Thanks [@drewstone](https://github.com/drewstone)! - Require an explicit share service, stream webhook or login URL when using those features. Update the packaged driver guide and remove retired benchmark targets.
+
 ## 0.38.5
 
 ### Patch Changes
