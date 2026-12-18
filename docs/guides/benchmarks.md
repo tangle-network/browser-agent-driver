@@ -41,8 +41,8 @@ Run the same goal across run modes:
 
 ```bash
 pnpm baseline:modes -- \
-  --goal "Navigate to /partner/coinbase" \
-  --url https://ai.tangle.tools \
+  --goal "Check that the Example Domain heading is visible" \
+  --url https://example.com \
   --model gemini-2.5-flash --provider google \
   --modes fast-explore
 ```

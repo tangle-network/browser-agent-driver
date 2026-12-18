@@ -8,7 +8,8 @@ import { chromium } from 'playwright';
 import { DEFAULT_STORAGE_STATE_PATH, resolveStorageStatePath } from './lib/storage-state.mjs';
 
 async function main() {
-  const url = process.argv[2] ?? 'https://ai.tangle.tools';
+  const url = process.argv[2]?.trim();
+  if (!url) throw new Error('Usage: pnpm auth:save-state <login-url> [output-path]');
   const outPath = resolveStorageStatePath(process.argv[3] ?? DEFAULT_STORAGE_STATE_PATH);
 
   fs.mkdirSync(path.dirname(outPath), { recursive: true });

@@ -104,7 +104,7 @@ no competitor open-sources. But: feature work stalled ~Sep 2026 (recent commits 
 CI-only), bench results on disk date to April, and the flagship number is now ~8
 points behind SOTA.
 
-**bad-app** (browser.tangle.tools): the real product — walkthroughs → suites → runs
+**bad-app**: the real product — walkthroughs → suites → runs
 from app/CLI/CI, recordings/screenshots/reports/share links, PR comments, billing
 via capped Router/Sandbox service keys, SOC 2 audit logging. Blocked on the sidecar
 image + orchestrator stability (per ROADMAP).

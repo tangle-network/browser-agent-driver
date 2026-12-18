@@ -299,11 +299,11 @@ ${H('USAGE')}
   bad preview --goal "..." --url <url>           ${D('# plan-only dry run (no execution)')}
   bad chrome-debug [--attach-port <n>]           ${D('# launch system Chrome on :9222')}
   bad view <run-dir>                             ${D('# replay with frame-synced timeline')}
-  bad share <run-id>                             ${D('# create share link, copy to clipboard')}
+  bad share <run-id> [--bad-app-url <url>]       ${D('# create share link, copy to clipboard')}
   bad runs [--session-id <id>] [--json]          ${D('# list recent runs')}
   bad snapshot --url <url> [--json] [--out <file>]  ${D('# headless accessibility-tree dump, no LLM')}
   bad design-audit --url <url>
-  bad auth save [--url <url>] [--storage-state <path>]
+  bad auth save --url <url> [--storage-state <path>]
   bad auth login --url <url> --fill "field=value" [--wait-for <signal>]
   bad auth check [--storage-state <path>] [origin]
 

@@ -67,7 +67,6 @@
     "wallet:proxy": "node ./bench/wallet/rpc-proxy.mjs",
     "wallet:proxy:stop": "node ./bench/wallet/rpc-proxy.mjs --stop",
     "wallet:validate": "node ./bench/wallet/run-wallet-validation.mjs",
-    "wallet:validate:tangle": "node ./bench/wallet/run-wallet-validation.mjs --suite tangle",
     "wallet:validate:defi": "node ./bench/wallet/run-wallet-validation.mjs --suite defi"
   },
   "keywords": [

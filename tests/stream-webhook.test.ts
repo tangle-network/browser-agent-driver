@@ -41,6 +41,13 @@ describe('WebhookStreamer', () => {
   afterEach(() => { globalThis.fetch = originalFetch })
   beforeEach(() => { vi.useRealTimers() })
 
+  it('requires an explicit endpoint before subscribing', () => {
+    const { calls } = installFetch()
+    expect(() => new WebhookStreamer({ url: ' ', streamId: 'run_abc' }))
+      .toThrow('Stream endpoint required. Pass --stream <url>.')
+    expect(calls).toHaveLength(0)
+  })
+
   it('POSTs every bus event to the webhook', async () => {
     const { calls } = installFetch()
     const bus = new TurnEventBus()

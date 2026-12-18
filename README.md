@@ -255,7 +255,9 @@ Web UI with per-turn screenshots, action JSON, reasoning, element highlights. A 
 
 ## Agent Discovery
 
-Agents integrating Browser Agent should start from https://browser.tangle.tools/llms.txt, which covers the hosted product and its CI API. The npm package ships a driver-only `llms.txt` and `tangle-agent.json` under `discovery/` that point back to it; `tests/discovery.test.ts` keeps their package name, command, Node version and environment variables in line with `package.json` and the source.
+The npm package includes the [driver guide](./discovery/llms.txt) and [machine-readable manifest](./discovery/tangle-agent.json).
+
+To share a run, pass the base URL of your share service with `bad share <run-id> --bad-app-url <url>` or set `BAD_APP_BASE_URL`. Set `BAD_APP_API_KEY` for that service. To stream events, pass the full webhook URL with `bad run --stream <url>` alongside your run options. Runs without streaming keep their events locally.
 
 ## Development
 

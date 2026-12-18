@@ -21,7 +21,7 @@ bad run --cases ./cases.json --model gemini-2.5-flash --provider google --concur
 Save a browser session once, reuse across runs:
 
 ```bash
-pnpm auth:save-state
+pnpm auth:save-state https://example.com ./.auth/session.json
 pnpm auth:check-state ./.auth/session.json example.com
 ```
 
