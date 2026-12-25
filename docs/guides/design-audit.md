@@ -514,34 +514,6 @@ for i in "${!FAMILIES[@]}"; do
 done
 ```
 
-## Benchmark Corpus
-
-Run calibration against reference sites:
-
-```bash
-# Full benchmark (all tiers)
-pnpm design:bench
-
-# World-class tier only with reproducibility
-pnpm design:bench:calibrate
-
-# Specific tier
-pnpm tsx bench/design/run-design-bench.ts --tier vibecoded
-
-# With evolve testing
-pnpm tsx bench/design/run-design-bench.ts --tier average --evolve
-```
-
-### Expected Calibration
-
-| Tier | Sites | Expected Score |
-|------|-------|----------------|
-| world-class | Stripe, Linear, Apple, Vercel, Raycast | 8-10 |
-| good | GitHub, Notion, Tailwind | 6-8 |
-| average | Craigslist, HN | 2-4 |
-| vibecoded | Unmodified templates | 3-5 |
-| defi | Uniswap, Aave | 6-9 |
-
 ## Cost
 
 Default provider is `claude-code` — uses your Claude Code subscription (no per-call API cost).
