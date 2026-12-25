@@ -3,12 +3,7 @@ import { buildPairwisePrompt, buildQualityPrompt } from '../src/design/audit/ref
 import { parseRawVerdict } from '../src/design/audit/reference/judge/parse.js'
 import { reconcileVerdicts, judgePair } from '../src/design/audit/reference/judge/pairwise.js'
 import { assessPageQuality } from '../src/design/audit/reference/judge/quality.js'
-import {
-  rankDirections,
-  bradleyTerry,
-  updateElo,
-  calibrateAgainstVotes,
-} from '../src/design/audit/reference/judge/rank.js'
+import { rankDirections, bradleyTerry, updateElo } from '../src/design/audit/reference/judge/rank.js'
 import { createTextJudge } from '../src/design/audit/reference/judge/text-judge.js'
 import { parseVerdictOrNull } from '../src/design/audit/reference/judge/parse.js'
 import { createVisionJudge, aggregateVerdicts } from '../src/design/audit/reference/judge/vision-judge.js'
@@ -353,36 +348,6 @@ describe('rank (Bradley-Terry / Elo)', () => {
     const result = rankDirections(['A', 'B', 'lonely'], verdicts)
     expect(result.order[result.order.length - 1]).toBe('lonely')
     expect(result.bradleyTerry.lonely).toBe(0)
-  })
-})
-
-describe('calibrateAgainstVotes', () => {
-  const verdicts: TasteVerdict[] = [tv('A', 'B', 'A'), tv('B', 'C', 'B'), tv('A', 'C', 'C')]
-
-  it('scores agreement and excludes ties / unseen pairs from n', () => {
-    const full = calibrateAgainstVotes(verdicts, [
-      { aId: 'A', bId: 'B', winner: 'A' }, // agree
-      { aId: 'B', bId: 'C', winner: 'B' }, // agree
-      { aId: 'A', bId: 'C', winner: 'A' }, // disagree (judge said C)
-      { aId: 'X', bId: 'Y', winner: 'X' }, // unseen pair → excluded
-      { aId: 'A', bId: 'B', winner: 'tie' }, // human tie → excluded
-    ])
-    expect(full.n).toBe(3)
-    expect(full.agreement).toBeCloseTo(2 / 3, 4)
-  })
-
-  it('is monotonic: full agreement → 1', () => {
-    const perfect = calibrateAgainstVotes(verdicts, [
-      { aId: 'A', bId: 'B', winner: 'A' },
-      { aId: 'B', bId: 'C', winner: 'B' },
-      { aId: 'A', bId: 'C', winner: 'C' },
-    ])
-    expect(perfect.agreement).toBe(1)
-    expect(perfect.n).toBe(3)
-  })
-
-  it('returns 0 / 0 (never NaN) on empty input', () => {
-    expect(calibrateAgainstVotes([], [])).toEqual({ agreement: 0, n: 0 })
   })
 })
 

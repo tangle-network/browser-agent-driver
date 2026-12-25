@@ -10,18 +10,16 @@
  *  - Elo via sequential `updateElo` (cheap, online, conserves total rating).
  *
  * The published order is by Bradley-Terry strength, with Elo then id as
- * deterministic tie-breaks. `calibrateAgainstVotes` scores judge-vs-human
- * agreement so the taste judge can be validated against ground-truth votes.
+ * deterministic tie-breaks.
  */
 
-import type { CalibrationResult, HumanVote, RankResult, TasteVerdict } from '../contracts.js'
+import type { RankResult, TasteVerdict } from '../contracts.js'
 
 const ELO_START = 1500
 const ELO_K = 32
 const BT_ITERATIONS = 200
 
 const round2 = (n: number): number => Math.round(n * 100) / 100
-const round4 = (n: number): number => Math.round(n * 10000) / 10000
 const round6 = (n: number): number => Math.round(n * 1e6) / 1e6
 const clamp01 = (n: number): number => (n < 0 ? 0 : n > 1 ? 1 : n)
 
@@ -167,26 +165,4 @@ export function rankDirections(ids: string[], verdicts: TasteVerdict[]): RankRes
     bradleyTerry: bradleyTerryMap,
     elo: eloRounded,
   }
-}
-
-/**
- * Judge-vs-human agreement over a set of votes. Ties (on either side) and pairs
- * the judge never compared are excluded from `n`. Empty → `{ agreement: 0, n: 0 }`,
- * never NaN.
- */
-export function calibrateAgainstVotes(verdicts: TasteVerdict[], votes: HumanVote[]): CalibrationResult {
-  const key = (a: string, b: string): string => (a < b ? `${a}|${b}` : `${b}|${a}`)
-  const judgeByPair = new Map<string, string | 'tie'>()
-  for (const v of verdicts) judgeByPair.set(key(v.aId, v.bId), v.winner)
-
-  let n = 0
-  let agree = 0
-  for (const vote of votes) {
-    if (vote.winner === 'tie') continue
-    const judged = judgeByPair.get(key(vote.aId, vote.bId))
-    if (judged === undefined || judged === 'tie') continue
-    n++
-    if (judged === vote.winner) agree++
-  }
-  return { agreement: n > 0 ? round4(agree / n) : 0, n }
 }

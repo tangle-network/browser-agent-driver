@@ -917,21 +917,6 @@ export interface VisionJudgeModel {
   ): Promise<{ text: string; tokensUsed?: number }>
 }
 
-/** A recorded human pairwise preference, for judge calibration. */
-export interface HumanVote {
-  aId: string
-  bId: string
-  winner: string | 'tie'
-}
-
-/** Judge-vs-human agreement over a vote set. */
-export interface CalibrationResult {
-  /** Fraction of comparisons where judge and human agree, 0-1 (ties excluded). */
-  agreement: number
-  /** Number of comparisons scored. */
-  n: number
-}
-
 // ── Headline scoring (absolute quality) ────────────────────────────────────────
 
 /**
