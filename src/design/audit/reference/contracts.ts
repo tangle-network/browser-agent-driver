@@ -1127,34 +1127,3 @@ export interface RedesignCoreInput {
   corpus: Exemplar[]
   config: ReferenceGroundedConfig
 }
-
-// ── Taste eval bridge ──────────────────────────────────────────────────────────
-
-/** A corpus-vs-corpus taste pair: a known-stronger vs known-weaker exemplar. */
-export interface TastePair {
-  strongId: string
-  weakId: string
-}
-
-/** Corpus-order agreement over a set of taste pairs. */
-export interface TasteAgreementResult {
-  /** Fraction of pairs where the judge preferred the stronger member, 0-1. */
-  agreementRate: number
-  /** Number of non-tie comparisons. */
-  n: number
-}
-
-/**
- * Bench metric shape for the taste eval. Mirrors the existing `patchMetrics`
- * branch pattern: an optional sibling field on a TrialResult that remaps the
- * ObjectiveVector axes (recall ← winsVsReference, precision ← corpusOrderAgreement)
- * with ZERO change to the 5-axis vector schema.
- */
-export interface TasteMetrics {
-  /** Generated-vs-reference wins. */
-  winsVsReference: number
-  /** Total comparisons backing winsVsReference. */
-  comparisons: number
-  /** Corpus-order agreement rate, when computed. */
-  corpusOrderAgreement?: number
-}

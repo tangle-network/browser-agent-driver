@@ -59,7 +59,6 @@ Layer tags (`L0`…`L5`) are the DAG levels proved acyclic in §3. **PURE** = no
 | `engine/score-core.ts` | PURE | `deriveHeadlineScore(quality: QualityAssessment, measurements: MeasurementBundle): number`, `toDimensionScores(quality: QualityAssessment): Record<Dimension, DimensionScore>`, `toDesignSystemScore(quality: QualityAssessment): DesignSystemScore` | **The single scoring authority.** `deriveHeadlineScore` maps win-rate → 0-10 with a measurement floor. `toDimensionScores` maps the per-`Dimension` `dimensionWinRates` → the rich 5-dim `Record<Dimension, DimensionScore>` that **is** stage-8's `precomputedScores` hook (win-rate → 1-10 score; `comparisons` → `range`/`confidence`); a dim with no win-rate is filled at `confidence:'low'` with an explicit summary, never silently faked. `toDesignSystemScore` projects `overallWinRate` onto the flat 8-dim `DesignSystemScore` for the `PageAuditResult.designSystemScore` back-compat field (honestly overall-derived, NOT a second per-dim authority). Does NOT borrow `conservativeScore` (no per-pass page scores exist in this mode). |
 | `artifact/build.ts` | PURE | `buildRedesignArtifact(input: { url; directions; ranking; retrieval; verdicts; referenceId?; tokensUsed }): RedesignArtifact` | Assemble the rich artifact, order directions by ranking, assert every `groundedInExemplarIds` exists in retrieval. |
 | `artifact/to-findings.ts` | PURE | `directionToFindings(winner: RedesignDirection, gap: DnaDelta, measurements: MeasurementBundle): DesignFinding[]` | Project winner + DNA gap onto the **closed** `DesignFinding` enum as `minor` recommendations, MERGED with deterministic `measurementsToFindings` ground truth, ROI-sorted via `annotateRoi`. |
-| `eval/taste-core.ts` | PURE | `tasteAgreement(pairs: TastePair[], verdicts: TasteVerdict[]): TasteAgreementResult`, `tasteMetricsFromVerdicts(referenceId: string, verdicts: TasteVerdict[]): TasteMetrics` | Corpus-vs-corpus agreement + generated-vs-reference metrics. Returns plain numbers; imports no bench framework. |
 
 ¹ `judge/pairwise.ts` and `judge/quality.ts` take the `TasteJudge` as a parameter, so the LLM is injected — both files unit-test with a stub judge and zero live model. `reconcileVerdicts` / the win-rate math are themselves pure.
 
@@ -94,7 +93,7 @@ Layer tags (`L0`…`L5`) are the DAG levels proved acyclic in §3. **PURE** = no
 
 | Path | Public API |
 |---|---|
-| `index.ts` | `export * from './contracts.js'`; `runReferenceRedesign` (run); `evaluateReferenceGrounded` (pipeline/evaluate-reference); `createFileCorpusStore` (corpus/store); `buildExemplar`, `ingestCorpus` (corpus/build); `tasteAgreement`, `tasteMetricsFromVerdicts` (eval/taste-core). |
+| `index.ts` | `export * from './contracts.js'`; `runReferenceRedesign` (run); `evaluateReferenceGrounded` (pipeline/evaluate-reference); `createFileCorpusStore` (corpus/store); `buildExemplar`, `ingestCorpus` (corpus/build). |
 
 ---
 
@@ -134,7 +133,6 @@ page ──▶ classifyEnsemble ──▶ PageClassification    gatherMeasuremen
                                                                   → STAGE 9 telemetry (unchanged shape)
 ```
 
-**Eval flavour:** `eval/taste-core` maps the same `TasteVerdict[]` into `TasteMetrics` (generated-vs-reference) and `TasteAgreementResult` (corpus-vs-corpus). It returns plain counts and rates and has no caller in this repository.
 
 ### Cost note — double navigation in the embedded pipeline path
 
@@ -157,7 +155,7 @@ L1  config, dna/derive, dna/delta, dna/descriptor, corpus/schema,
     retrieval/embedding-hash, retrieval/matcher*, generate/prompt, generate/parse,
     judge/prompt, judge/parse, judge/rank, judge/pairwise†, judge/quality†,
     engine/budget, engine/guard, engine/score-core, artifact/build,
-    artifact/to-findings‡, eval/taste-core§
+    artifact/to-findings‡
       ▲
 L2  dna/page-adapter, retrieval/embedding-openai, corpus/store, corpus/build,
     generate/generator, judge/text-judge, artifact/render, reference-context
@@ -173,7 +171,6 @@ L5  index.ts
 - `retrieval/matcher` → `retrieval/embedding-hash` (`cosineSimilarity` only — the pure half). `embedding-hash` does **not** import `matcher`, and the network adapter `embedding-openai` is L2 (matcher never touches it). ✔
 - `judge/quality` → `judge/pairwise` (+ `dna/derive` for summaries); `judge/pairwise` → (only `contracts`). `pairwise` does **not** import `quality`. ✔
 - `artifact/to-findings`‡ → `dna/delta` (+ existing `evaluate.measurementsToFindings`, `roi.annotateRoi`). `dna/delta` imports only `contracts`. ✔
-- `eval/taste-core`§ → `judge/rank`; `rank` imports only `contracts`. ✔
 
 **Key non-edges that keep it clean:**
 - `engine/core` imports the pure cores + the injected interface types — **never** an L2 concrete adapter. Concretes are supplied by `engine/wiring` at the composition root.
@@ -181,7 +178,7 @@ L5  index.ts
 - `retrieval/matcher`* takes a pre-computed `CorpusQuery.aestheticVector` and imports **no** `EmbeddingProvider` concrete — embedding happens in the orchestrator, killing the dual-supply ambiguity.
 - No engine module imports `pipeline.ts`, `cli.ts`, `cli-design-audit.ts`, or `runner.ts` — **statically or dynamically**. `extractDesignTokens` now lives in the **leaf** `src/design/audit/tokens/extract.ts` (it imports neither `cli-design-audit.ts` nor `pipeline.ts`), so the old engine→cli-design-audit→pipeline cycle no longer exists. The one outward reach for it is a **lazy `await import('../../tokens/extract.js')`** in `dna/page-adapter`, mirroring `compare.ts` (which lazy-imports the same leaf from `./audit/tokens/extract.js`). `corpus/build` does **not** import it at all — it reaches page→DNA extraction only through the **injected** `DesignDnaExtractor`. The reach is kept lazy because the tokens leaf itself imports back into the engine (`reference/dna/scroll-capture`, `reference/contracts`), so a static reference→tokens edge would form a directory-level reference→tokens→reference loop.
 
-**Prescribed guard (wiring-phase task — see §5 step 8).** Today `scripts/check-boundaries.mjs` covers only `src/drivers/`, `src/brain/`, and `src/artifacts/`, and it matches static and dynamic imports identically (`parseImports` collects both). The engine-dir guard to add is a plain blocked-list rule, mirroring the three existing rules:
+**Prescribed guard (wiring-phase task — see §5 step 7).** Today `scripts/check-boundaries.mjs` covers only `src/drivers/`, `src/brain/`, and `src/artifacts/`, and it matches static and dynamic imports identically (`parseImports` collects both). The engine-dir guard to add is a plain blocked-list rule, mirroring the three existing rules:
 
 ```js
 // scripts/check-boundaries.mjs
@@ -230,15 +227,14 @@ Threading (each step a single localised edit, all deferrable to a wiring phase *
 ## 5. Build order
 
 1. **`contracts.ts`** (done) — typecheck clean.
-2. **L1 pure cores** + their unit tests (no existing-file edits): `config`, `dna/derive`, `dna/delta`, `dna/descriptor`, `retrieval/embedding-hash`, `retrieval/matcher`, `corpus/schema`, `generate/prompt`, `generate/parse`, `judge/prompt`, `judge/parse`, `judge/pairwise`, `judge/quality`, `judge/rank`, `engine/budget`, `engine/guard`, `engine/score-core`, `artifact/build`, `artifact/to-findings`, `eval/taste-core`.
+2. **L1 pure cores** + their unit tests (no existing-file edits): `config`, `dna/derive`, `dna/delta`, `dna/descriptor`, `retrieval/embedding-hash`, `retrieval/matcher`, `corpus/schema`, `generate/prompt`, `generate/parse`, `judge/prompt`, `judge/parse`, `judge/pairwise`, `judge/quality`, `judge/rank`, `engine/budget`, `engine/guard`, `engine/score-core`, `artifact/build`, `artifact/to-findings`.
 3. **L2 adapters** + adapter tests (injected fakes): `dna/page-adapter`, `retrieval/embedding-openai`, `corpus/store`, `corpus/build`, `generate/generator`, `judge/text-judge`, `artifact/render`, `reference-context`.
 4. **L3** `engine/core` + `engine/wiring`; integration test with all deps faked.
 5. **L4** `run.ts`, `pipeline/evaluate-reference.ts`; **L5** `index.ts`.
 6. **Corpus seed**: author a starter corpus via `ingestCorpus` (variant/Mobbin/Awwwards exemplars) into the corpus dir.
-7. **Bench seams** (removed): the design benchmark that called `eval/taste-core` is gone. Pages are judged with `agent-eval page-judge`.
-8. **Wiring phase**: the 6 flag edits in §4 + the two export promotions + the `reference-engine-no-static-upward-imports` `check:boundaries` rule (§3 — a plain blocked-list rule; no static-vs-dynamic classifier needed now that `extractDesignTokens` is a leaf). Gate behind the flag; run Tier1 to confirm byte-identical default; run `pnpm check:boundaries` to confirm the engine dir is now covered.
+7. **Wiring phase**: the 6 flag edits in §4 + the two export promotions + the `reference-engine-no-static-upward-imports` `check:boundaries` rule (§3 — a plain blocked-list rule; no static-vs-dynamic classifier needed now that `extractDesignTokens` is a leaf). Gate behind the flag; run Tier1 to confirm byte-identical default; run `pnpm check:boundaries` to confirm the engine dir is now covered.
 
-Phases 1-5 ship the entire engine with **zero** edits to existing files; it is exercised from unit tests and the bench harness. Step 8 is the only phase that touches existing files (`scripts/check-boundaries.mjs` is the build-tooling part of that phase).
+Phases 1-5 ship the entire engine with **zero** edits to existing files; it is exercised from unit tests. Step 7 is the only phase that touches existing files (`scripts/check-boundaries.mjs` is the build-tooling part of that phase).
 
 ---
 
@@ -278,7 +274,6 @@ Phases 1-5 ship the entire engine with **zero** edits to existing files; it is e
 | `engine/wiring` | returns a `ReferenceEngineDeps` whose members satisfy each interface; selects hash embedder with no key. |
 | `run.ts` / `pipeline/evaluate-reference.ts` | reference + corpus resolved once + reused across pages/reps (a spy `store.load` fires exactly once per run, not per page — determinism + reproducibility); `evaluateReferenceGrounded` returns the `PageAuditResult` contract (url, numeric score, summary, strengths, findings, designSystemScore) and its `dimensionScores` is accepted verbatim as `buildAuditResult` `precomputedScores` so stages 7-9 stay valid. |
 | `scripts/check-boundaries.mjs` | the `reference-engine-no-static-upward-imports` rule fires on a fixture `import … from '../../../cli-design-audit.js'` under `src/design/audit/reference/` and stays silent on the real lazy `await import('../../tokens/extract.js')` (the tokens leaf is not a blocked upward module), proving the engine dir is covered without needing a static-vs-dynamic classifier. |
-| `eval/taste-core` | fixture verdicts → agreement counts strong-preferred; ties excluded from n; `winsVsReference`/`comparisons` match the objective-mapping pattern; empty → 0, never NaN. |
 
 ---
 
@@ -305,13 +300,12 @@ Phases 1-5 ship the entire engine with **zero** edits to existing files; it is e
 | `DesignFinding`/`DesignSystemScore` (`src/types.ts`) | exported | `contracts` re-export | Exact emit contract + 8-dim back-compat score. |
 | `Dimension`/`DimensionScore` (`audit/score-types.ts:39/56`) | exported | `contracts` re-export, `judge/quality`, `engine/score-core` | The 5-dim product-quality scoring taxonomy + rich per-dim shape `precomputedScores` requires. |
 | `PageClassification`/`PageType`/`MeasurementBundle`/`PageAuditResult` (`audit/types.ts`) | exported | `contracts` re-export | Stage contracts; return-shape. |
-| `wilsonInterval`/`bootstrapDiff95`/`spreadVerdict` (`scripts/lib/stats.mjs`) | exported | bench seams | Taste win-rate CI + promotion verdict. No hand-rolled stats. |
 
 ---
 
 ## 8. Does NOT modify existing audit behaviour — guarantee
 
-1. **All new code lives under `src/design/audit/reference/`.** Phases 1-5 add zero edits to any existing file; the engine is exercised by unit tests and the bench harness alone.
+1. **All new code lives under `src/design/audit/reference/`.** Phases 1-5 add zero edits to any existing file; the engine is exercised by unit tests alone.
 2. **The v1 path is untouched.** `evaluatePage`, `buildEvalPrompt`, `inferAuditMode`, `DEFAULT_DEEP_PASSES_BY_TYPE`, `PASS_DEFINITIONS`, `profileToFragmentIds`, and the `AuditPassId` union are neither imported-for-mutation nor edited. `buildEvalPrompt`'s `--reproducibility` byte-determinism is preserved because the engine never calls it.
 3. **The flag defaults off.** With `--reference`/`--reference-grounded` absent, `evalMode` is `'v1'`; the STAGE-6 branch (§4.5) is never entered; the prompt, findings, scores, and telemetry envelope are byte-identical to today. The new option lives on `AuditOnePageOptions` as a sibling of `overrides` — never inside `AuditOverrides`, never on `DriverConfig`.
 4. **Return-shape compatibility.** The engine returns the required `PageAuditResult` fields (`url`, numeric `score`, `summary`, `strengths`, `findings`) plus `classification`/`measurements`/`designSystemScore`/`tokensUsed`, so STAGE 7 (ethics cap), STAGE 8 (`buildAuditResult`), and STAGE 9 (telemetry) run unchanged. `DesignFinding.category` stays inside the closed enum; the rich `RedesignDirection` payload is carried by the first-class `RedesignArtifact` (written to disk + returned by `run.ts`), never smuggled through the v1 finding shape.
@@ -334,7 +328,7 @@ Phases 1-5 ship the entire engine with **zero** edits to existing files; it is e
 | **contracts↔impl interface re-export cycle** (D2, D3) | All 8 boundary interfaces are declared IN `contracts.ts`; impl modules import them. No re-export cycle. |
 | **`CorpusStore` god-interface: runtime path reaches authoring mutators** (review) | Split into `CorpusReader` (load/get/resolveScreenshot) + `CorpusWriter` (upsert/saveScreenshot); `CorpusStore = CorpusReader & CorpusWriter`. `ReferenceEngineDeps.store` is typed `CorpusReader`, so `engine/core` + `matcher` cannot reach `upsert`/`saveScreenshot`; only offline `corpus/build` holds the writer. |
 | **Per-page corpus re-read threatens reproducibility** (review) | The corpus is loaded + schema-validated ONCE per run (acquire-once, like `ReferenceContext`) and threaded as `RedesignCoreInput.corpus`; the core never calls `store.load()`. No repeated O(corpus) disk IO across pages/reps. |
-| **Latent engine↔cli-design-audit↔pipeline cycle, unenforced** (review) | `extractDesignTokens` moved to the leaf `tokens/extract.ts`, so the engine no longer reaches `cli-design-audit.ts`/`pipeline.ts`/`cli.ts`/`runner.ts` at all (the only lazy reach targets the tokens leaf). The prescribed `reference-engine-no-static-upward-imports` `check:boundaries` rule (§3, §5 step 8) closes the gap: any future import of those upward modules from the engine dir fails the build. No static-vs-dynamic classifier is required, since the legitimate reach is to a non-blocked leaf. |
+| **Latent engine↔cli-design-audit↔pipeline cycle, unenforced** (review) | `extractDesignTokens` moved to the leaf `tokens/extract.ts`, so the engine no longer reaches `cli-design-audit.ts`/`pipeline.ts`/`cli.ts`/`runner.ts` at all (the only lazy reach targets the tokens leaf). The prescribed `reference-engine-no-static-upward-imports` `check:boundaries` rule (§3, §5 step 7) closes the gap: any future import of those upward modules from the engine dir fails the build. No static-vs-dynamic classifier is required, since the legitimate reach is to a non-blocked leaf. |
 | **Network boundary inside a "PURE" module** (review) | `retrieval/embedding.ts` is split into pure `retrieval/embedding-hash.ts` (`HashEmbeddingProvider` + `cosineSimilarity`) and adapter `retrieval/embedding-openai.ts` (`dynamic import('openai')` + `resolveEmbeddingProvider`). `matcher` imports only the pure half; PURE stays literally pure. |
 | **`dnaDelta` claims `diffTokens` reuse across altitudes** (D3) | `dnaDelta` is pure over `DesignDNA` only and depends on no `diffTokens`. `diffTokens` is reserved for the optional token-altitude rendered before/after. |
 | **Cost: ~15 LLM calls/page** (D1, D2, D3) | `precomputedScores = dimensionScores` removes stage-8 LLM calls; `engine/budget` caps direction count (2-3) + judge calls + reps and runs independents via `mapWithConcurrency`; optional `screenThenValidate` two-stage. The dimension-scoped quality leg (one comparison set per `Dimension`) is opt-in and counted by `planJudgeBudget` into `qualityPairs` (bounded by `maxJudgeCalls`); when the budget can't afford it the leg falls back to overall-only and `dimensionWinRates` is omitted — honestly, rather than faking per-dim numbers. |
