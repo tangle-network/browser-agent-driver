@@ -3,7 +3,7 @@ import { buildBrowserLaunchPlan } from '../src/browser-launch.js';
 
 describe('buildBrowserLaunchPlan', () => {
   it('uses standard launch defaults when wallet mode is disabled', () => {
-    const plan = buildBrowserLaunchPlan({}, { cwd: '/repo', platform: 'darwin' });
+    const plan = buildBrowserLaunchPlan({}, { cwd: '/repo', platform: 'darwin', env: {} });
 
     expect(plan.profile).toBe('default');
     expect(plan.walletMode).toBe(false);
@@ -41,7 +41,7 @@ describe('buildBrowserLaunchPlan', () => {
       headless: true,
       concurrency: 4,
       wallet: { extensionPaths: ['extensions/metamask'] },
-    }, { cwd: '/repo', platform: 'darwin' });
+    }, { cwd: '/repo', platform: 'darwin', env: {} });
 
     expect(plan.walletMode).toBe(true);
     expect(plan.headless).toBe(true);
@@ -60,7 +60,7 @@ describe('buildBrowserLaunchPlan', () => {
     const plan = buildBrowserLaunchPlan({
       headless: false,
       wallet: { userDataDir: '.wallet-profile' },
-    }, { cwd: '/repo', platform: 'darwin' });
+    }, { cwd: '/repo', platform: 'darwin', env: {} });
 
     expect(plan.walletMode).toBe(false);
     expect(plan.userDataDir).toBe('/repo/.wallet-profile');
