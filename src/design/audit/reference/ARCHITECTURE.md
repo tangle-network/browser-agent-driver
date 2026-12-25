@@ -134,7 +134,7 @@ page ──▶ classifyEnsemble ──▶ PageClassification    gatherMeasuremen
                                                                   → STAGE 9 telemetry (unchanged shape)
 ```
 
-**Eval flavour:** `eval/taste-core` maps the same `TasteVerdict[]` into `TasteMetrics` (generated-vs-reference, for the GEPA `score-adapter` taste branch) and `TasteAgreementResult` (corpus-vs-corpus, for an `evaluateTastePairwise` `FlowEnvelope` sibling of `calibration.ts`). Win-rate CIs come from `scripts/lib/stats.mjs` (`wilsonInterval`/`bootstrapDiff95`) at the bench layer — never re-implemented here.
+**Eval flavour:** `eval/taste-core` maps the same `TasteVerdict[]` into `TasteMetrics` (generated-vs-reference) and `TasteAgreementResult` (corpus-vs-corpus). It returns plain counts and rates and has no caller in this repository.
 
 ### Cost note — double navigation in the embedded pipeline path
 
@@ -235,7 +235,7 @@ Threading (each step a single localised edit, all deferrable to a wiring phase *
 4. **L3** `engine/core` + `engine/wiring`; integration test with all deps faked.
 5. **L4** `run.ts`, `pipeline/evaluate-reference.ts`; **L5** `index.ts`.
 6. **Corpus seed**: author a starter corpus via `ingestCorpus` (variant/Mobbin/Awwwards exemplars) into the corpus dir.
-7. **Bench seams** (outside `src/`): `TrialResult.tasteMetrics` field + `AuditScoreAdapter` taste branch + `objectiveVectorFromTrials` taste branch + `evaluateTastePairwise` `FlowEnvelope` — all importing `eval/taste-core`, registered the additive way the patch-synthesis target proved.
+7. **Bench seams** (removed): the design benchmark that called `eval/taste-core` is gone. Pages are judged with `agent-eval page-judge`.
 8. **Wiring phase**: the 6 flag edits in §4 + the two export promotions + the `reference-engine-no-static-upward-imports` `check:boundaries` rule (§3 — a plain blocked-list rule; no static-vs-dynamic classifier needed now that `extractDesignTokens` is a leaf). Gate behind the flag; run Tier1 to confirm byte-identical default; run `pnpm check:boundaries` to confirm the engine dir is now covered.
 
 Phases 1-5 ship the entire engine with **zero** edits to existing files; it is exercised from unit tests and the bench harness. Step 8 is the only phase that touches existing files (`scripts/check-boundaries.mjs` is the build-tooling part of that phase).
@@ -306,9 +306,6 @@ Phases 1-5 ship the entire engine with **zero** edits to existing files; it is e
 | `Dimension`/`DimensionScore` (`audit/score-types.ts:39/56`) | exported | `contracts` re-export, `judge/quality`, `engine/score-core` | The 5-dim product-quality scoring taxonomy + rich per-dim shape `precomputedScores` requires. |
 | `PageClassification`/`PageType`/`MeasurementBundle`/`PageAuditResult` (`audit/types.ts`) | exported | `contracts` re-export | Stage contracts; return-shape. |
 | `wilsonInterval`/`bootstrapDiff95`/`spreadVerdict` (`scripts/lib/stats.mjs`) | exported | bench seams | Taste win-rate CI + promotion verdict. No hand-rolled stats. |
-| `FlowEnvelope`/`statusFor` (`bench/design/eval/scorecard.ts`) | exported | corpus-vs-corpus CI gate | Wrap `eval/taste-core` output. |
-| `ObjectiveVector`/`paretoFront`/`scalarScore` + `patchMetrics` branch (`bench/design/gepa/*`) | exported | generated-vs-reference GEPA objective | Axis-remap (recall←winsVsReference, precision←corpusOrderAgreement); no vector widening. |
-| `evaluateCalibration` (`bench/design/eval/calibration.ts:62`) | exported | template for `evaluateTastePairwise` | Same corpus walk + `FlowEnvelope`. |
 
 ---
 
