@@ -2,7 +2,7 @@
  * L5 barrel — the public surface of the reference-grounded engine.
  *
  * Re-exports ONLY the entrypoints, the shared contracts, and the offline
- * authoring + eval helpers a consumer is meant to call. The L1-L3 internals
+ * authoring helpers a consumer is meant to call. The L1-L3 internals
  * (pure cores, adapters, `engine/core`, `engine/wiring`) are deliberately NOT
  * re-exported here — callers reach the engine through `runReferenceRedesign`
  * (rich artifact) or `evaluateReferenceGrounded` (pipeline `PageAuditResult`),
@@ -53,6 +53,3 @@ export type {
   IngestCorpusOptions,
   IngestResult,
 } from './corpus/build.js'
-
-// Taste eval: corpus-vs-corpus agreement + generated-vs-reference metrics.
-export { tasteAgreement, tasteMetricsFromVerdicts } from './eval/taste-core.js'
