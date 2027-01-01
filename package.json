@@ -43,6 +43,7 @@
     "release-tag": "node ./scripts/release-tag.mjs",
     "auth:save-state": "node ./scripts/save-storage-state.mjs",
     "auth:check-state": "node ./scripts/check-storage-state.mjs",
+    "bench:design": "node ./bench/design/replay/run.mjs",
     "bench:validate": "node ./scripts/run-multi-rep.mjs",
     "bench:compete": "node ./scripts/run-competitive.mjs",
     "macro:promote": "node ./scripts/run-macro-promotion.mjs",

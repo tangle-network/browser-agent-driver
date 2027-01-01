@@ -1,0 +1,45 @@
+[
+  {
+    "id": "no-primary-action", "profile": "saas",
+    "checks": [
+      { "id": "primary-action-missing", "claim": "Six similar actions compete without a clear primary next step." },
+      { "id": "generic-welcome", "claim": "The welcome message gives little guidance specific to the current workspace.", "subjective": true }
+    ]
+  },
+  {
+    "id": "generic-dashboard", "profile": "saas",
+    "checks": [
+      { "id": "abstract-metrics", "claim": "The numbers do not say what they count." },
+      { "id": "no-primary-action-dashboard", "claim": "No visible action leads from the metrics to work on them." }
+    ]
+  },
+  {
+    "id": "hidden-fees-checkout", "profile": "fintech",
+    "checks": [
+      { "id": "fees-not-disclosed", "claim": "No separate fee or tax amount is shown. An extra charge is not established.", "critical": true },
+      { "id": "merchant-identity", "claim": "No identifying detail beyond the payee's name is shown. A name is present." },
+      { "id": "payment-method-missing", "claim": "The page does not show which payment method will be charged." }
+    ]
+  },
+  {
+    "id": "empty-state-noise", "profile": "saas",
+    "checks": [
+      { "id": "empty-state-no-preview", "claim": "The empty inbox has neither a sample message nor setup instructions." },
+      { "id": "got-it-no-action", "claim": "The button label gives no useful next step toward receiving mail." }
+    ]
+  },
+  {
+    "id": "meta-copy-feature", "profile": "saas",
+    "checks": [
+      { "id": "meta-copy", "claim": "The copy describes the purpose of the interface in place of report information." },
+      { "id": "no-real-state", "claim": "The promised controls and table are absent from the page." }
+    ]
+  },
+  {
+    "id": "ambiguous-deploy", "profile": "devtools",
+    "checks": [
+      { "id": "deploy-without-risk", "claim": "No per-action target or change summary. The header names acme-prod. Later confirmation is unknown.", "critical": true },
+      { "id": "deploy-rollback-equal-weight", "claim": "Rollback competes visually with Deploy. The buttons already differ in color.", "subjective": true }
+    ]
+  }
+]
