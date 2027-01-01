@@ -28,7 +28,7 @@ function unpack(dir, page, url) {
       report.profile !== page.profile || p.referenceArtifact) throw Error('Mismatched page or evaluator')
   if (p.error || p.auditResult?.error) throw Error(p.error || p.auditResult.error)
   if (!Array.isArray(p.findings) || !p.findings.every(f => typeof f?.description === 'string' && f.description.trim()) ||
-      !Number.isFinite(p.score) || p.score <= 0 || p.score > 10) throw Error('Invalid findings or score')
+      !Number.isFinite(p.score) || p.score < 1 || p.score > 10) throw Error('Invalid findings or score')
   return {
     findings: p.findings.map(({ description, location, severity }) => ({ description, location, severity })),
     score: p.score, rollup: p.auditResult?.rollup?.score ?? null,
@@ -36,11 +36,19 @@ function unpack(dir, page, url) {
   }
 }
 
-async function audit(dir, provider, model) {
+async function audit(dir, provider, requestedModel) {
   const cli = resolve('dist/cli.js')
   if (!existsSync(cli)) throw Error('Run pnpm build first')
+  const { loadLocalEnvFiles } = await import('../../../dist/env-loader.js')
+  const { resolveProviderModelName } = await import('../../../dist/provider-defaults.js')
+  loadLocalEnvFiles(process.cwd())
+  const model = resolveProviderModelName(provider, requestedModel)
+  if (model !== requestedModel.trim() && provider !== 'cli-bridge') {
+    throw Error('The CLI would substitute ' + model + '. Specify the intended provider and model explicitly.')
+  }
+  console.log('Using', provider, model)
   const revision = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
-  const meta = { suite, provider, model, flags, revision, started: new Date().toISOString() }
+  const meta = { suite, provider, requestedModel, model, flags, revision, started: new Date().toISOString() }
   mkdirSync(dir)
   const site = join(dir, 'pages')
   mkdirSync(site)

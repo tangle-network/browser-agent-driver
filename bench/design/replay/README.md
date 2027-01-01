@@ -29,7 +29,8 @@ The runner calls the built `bad design-audit` once per page on a temporary loopb
 It uses the original profile, one standard pass, one page and `--v1` even with a local
 reference corpus. The prompt sees a content hash in the URL. The labels, source paths,
 report files and answer key stay outside the served directory. The runner records the checkout
-revision and requested settings. Use a clean build and check the logs for the resolved model.
+revision and the requested and resolved model. It pins the resolved CLI bridge route and
+flags a model substitution before spending. Use a clean build for each revision.
 Stop at the first failed audit. Open the partial results with the same review command.
 
 ```sh
