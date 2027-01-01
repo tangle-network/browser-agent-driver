@@ -7,6 +7,7 @@ Ordinary documentation changes use the relevant repository checks.
 
 | Need | Command | Evidence |
 | --- | --- | --- |
+| Check whether the design auditor distinguishes original pages from repaired controls | [`pnpm bench:design`](../bench/design/replay/README.md) | Paired findings, misses, false alarms and separate score gaps |
 | Characterize one configuration | `pnpm bench:validate` | Per-run artifacts and mean/min/max summaries |
 | Compare frameworks | `pnpm bench:compete` | Matched tasks, failures, costs, durations, and comparison summaries |
 

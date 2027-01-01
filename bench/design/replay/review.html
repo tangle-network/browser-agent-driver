@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Design audit · Paired review</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f5f2;color:#172423;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1460px;margin:auto;padding:32px 4vw 80px}
+small,nav,button,select,output{font:600 14px/1.45 system-ui,sans-serif}
+small{color:#176453}h1{font-size:clamp(31px,4vw,56px);letter-spacing:-.05em;line-height:1.1;margin:12px 0}
+p{max-width:78ch;margin:8px 0}h2{font-size:24px;letter-spacing:-.03em;margin:0}
+h3{font-size:17px;margin:12px 0 6px}a{color:#145543}
+nav{display:flex;gap:15px;flex-wrap:wrap;padding:18px 0}
+section{padding:24px 0;border-top:1px solid #c6cfca;overflow-wrap:anywhere}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.pair>*{min-width:0}.screen{overflow:hidden;background:white;outline:1px solid #c6cfca;aspect-ratio:1.6}
+iframe{display:block;width:1440px;height:900px;border:none;transform-origin:0 0}
+button,select{border:1px solid #abbab4;border-radius:6px;background:white;color:inherit;padding:8px 10px}
+button{cursor:pointer;background:#115748;color:white;border-color:#115748;margin:10px 8px 10px 0}
+label{display:flex;flex-direction:column;gap:5px}label span{font-size:14px}
+article{padding:15px;background:white;margin:12px 0;border-radius:8px}
+h3 a{float:right;font-size:14px;font-weight:500}
+ol{padding-left:24px;margin:5px 0}li{margin-bottom:6px}
+output{display:block;color:#165946}strong{color:#922f13}details{margin:12px 0}
+summary{cursor:pointer;font-weight:650}#results{background:#e2ede7;border-radius:8px;padding:0 16px}
+@media(max-width:780px){main{padding:24px 16px}.pair{grid-template-columns:1fr;gap:6px}h2{font-size:21px}}
+</style>
+<main>
+  <small>BROWSER AGENT DRIVER &nbsp; / &nbsp; DESIGN AUDIT</small>
+  <h1>Which defects did the audit catch?</h1>
+  <p>Compare each original with a version that addresses the named issues. These are static screens. A control can still have unrelated problems.</p>
+  <p id="guide">Select the finding that actually flags the issue on each screen. A mention, praise or a matching location earns no credit. Mark a clear absence as “Not flagged”. Leave uncertain judgments open.</p>
+  <div id="actions">
+    <button id="reveal">Reveal runs and compare</button><button id="save">Save evidence and judgments</button>
+    <output id="progress"></output>
+  </div>
+  <nav aria-label="Cases"></nav>
+  <div id="results" aria-live="polite"></div>
+  <div id="list"></div>
+</main>
+<script type="application/json" id="data">/* EVIDENCE */</script>
+<script>
+const $ = id => document.getElementById(id)
+const {suite, cases, runs} = JSON.parse($('data').textContent)
+const rows = []
+let revealed = false
+function add(parent, tag, text = '', cls = '') {
+  const el = document.createElement(tag)
+  el.textContent = text
+  el.className = cls
+  parent.append(el)
+  return el
+}
+const screens = new ResizeObserver(entries => {
+  for (const e of entries) e.target.firstChild.style.transform = 'scale(' + e.contentRect.width / 1440 + ')'
+})
+const sides = ['Original', 'Control']
+const outcome = ['Missed', 'Control only', 'Original only', 'Both']
+function options(box, label, report) {
+  const field = add(box, 'label')
+  add(field, 'span', label)
+  const select = add(field, 'select')
+  select.add(new Option(report.error ?? 'Unreviewed', ''))
+  if (report.error) select.disabled = true
+  else {
+    select.add(new Option('Not flagged', '0'))
+    report.findings.forEach((_, i) => select.add(new Option('Finding ' + (i+1), String(i+1))))
+  }
+  return select
+}
+function readRow({check, page, selects, reports, run, badge}) {
+  const values = selects.map(s => s.value === '' ? null : Number(s.value))
+  const status = values.includes(null) ? 'Unknown' : outcome[2 * Number(!!values[0]) + Number(!!values[1])]
+  badge.textContent = revealed ? status : ''
+  return {run, page, ...check, status, evidence:values.map((index,i) => ({
+    index, report:reports[i].digest, error:reports[i].error, finding:index ? reports[i].findings[index-1] : undefined
+  }))}
+}
+function gap(reports, key) {
+  const [a,b] = reports.map(p => p[key])
+  return [a,b].every(Number.isFinite) ? a + ' → ' + b + ' (Δ ' + (b-a).toFixed(2) + ')' : 'unknown'
+}
+for (const [n,c] of cases.entries()) {
+  const title = c.pages[0].body.match(/<title>([^<]+)<\/title>/)[1]
+  add(document.querySelector('nav'), 'a', (n+1) + ' · ' + title).href = '#' + c.id
+  const section = add($('list'), 'section')
+  section.id = c.id
+  add(section,'small',c.profile.toUpperCase() + '  /  ' + (n+1) + ' OF ' + cases.length)
+  add(section,'h2',title[0].toUpperCase() + title.slice(1))
+  const pair = add(section,'div','','pair')
+  c.pages.forEach((p,i) => {
+    const column = add(pair,'div')
+    const caption = add(column,'h3',sides[i])
+    const link = add(caption,'a','Open full size ↗')
+    link.setAttribute('aria-label','Open ' + title + ' ' + sides[i] + ' in a new tab')
+    link.href = URL.createObjectURL(new Blob([p.body],{type:'text/html;charset=utf-8'}))
+    link.target = '_blank'
+    link.rel = 'noopener noreferrer'
+    const screen = add(column,'div','','screen')
+    const frame = add(screen,'iframe')
+    frame.setAttribute('sandbox','')
+    frame.title = title + ' · ' + sides[i]
+    frame.srcdoc = p.body
+    screens.observe(screen)
+  })
+  for (const check of c.checks) {
+    const p = add(section,'p')
+    if (check.critical) add(p,'strong','Critical · ')
+    if (check.subjective) add(p,'small','Subjective · ')
+    p.append(check.claim)
+  }
+  for (const [index, run] of runs.entries()) {
+    const card = add(section,'article')
+    const letter = 'AB'[index]
+    add(card,'h3','Run ' + letter)
+    const reports = c.pages.map(p => run.reports[p.key])
+    const findings = add(card,'div','','pair')
+    reports.forEach((p,i) => {
+      const col = add(findings,'div')
+      add(col,'small',sides[i])
+      if (p.error || !p.findings.length) add(col,'p',p.error ?? 'No findings')
+      else {
+        const list = add(col,'ol')
+        for (const f of p.findings) add(list,'li',f.description + (f.location ? ' · ' + f.location : ''))
+      }
+    })
+    for (const check of c.checks) {
+      add(card,'h3',check.id)
+      const fields = add(card,'div','','pair')
+      const selects = reports.map((p,i) => options(fields,sides[i] + ' · ' + letter,p))
+      rows.push({check, page:c.id, selects, reports, run:letter, badge:add(card,'output')})
+    }
+    const scores = add(card,'p','Page score ' + gap(reports,'score') + ' · Rollup ' + gap(reports,'rollup'),'scores')
+    scores.hidden = true
+  }
+}
+function update() {
+  const judgments = rows.map(readRow)
+  $('progress').textContent = judgments.filter(j=>j.status!=='Unknown').length + ' of ' + rows.length + ' pairs adjudicated'
+  $('results').replaceChildren()
+  if (revealed) runs.forEach(({arm,meta,reports},i) => {
+    const letter = 'AB'[i]
+    const all = judgments.filter(j=>j.run===letter)
+    const errors = Object.values(reports).filter(p=>p.error).length
+    add($('results'),'h3',letter + ' · ' + ['First input','Second input'][arm] + ' · ' + meta.provider + ' / ' + meta.model + ' · ' + meta.revision.slice(0,10))
+    add($('results'),'p',errors + ' unavailable pages. Control only and Both are false alarms on the control.')
+    for (const [label,group] of [['Observable',all.filter(j=>!j.subjective)],['Critical subset',all.filter(j=>j.critical)],['Subjective',all.filter(j=>j.subjective)]]) {
+      add($('results'),'p',label + ' · ' + ['Original only','Both','Control only','Missed','Unknown'].map(s=>s+' '+group.filter(j=>j.status===s).length).join(' / '))
+    }
+  })
+  if (revealed && runs.length === 2) {
+    const pairs = []
+    for (const a of judgments.filter(j=>j.run==='A' && !j.subjective)) {
+      const b = judgments.find(j=>j.run==='B' && j.page===a.page && j.id===a.id)
+      if ([a.status,b.status].includes('Unknown')) continue
+      pairs.push([a,b].sort((x,y)=>runs['AB'.indexOf(x.run)].arm - runs['AB'.indexOf(y.run)].arm))
+    }
+    const changes = pairs.filter(([a,b])=>a.status!==b.status)
+    add($('results'),'h3',pairs.length + ' shared observable decisions · ' + changes.length + ' changed')
+    for (const [a,b] of changes) add($('results'),'p',(a.critical?'Critical · ':'') + a.id + ' · first input ' + a.status + ' → second input ' + b.status)
+  }
+  return judgments
+}
+if (!runs.length) {
+  $('actions').hidden = true
+  $('guide').textContent = 'Preview only. No model ran. The two subjective observations stay separate from the eleven concrete checks.'
+} else {
+  document.addEventListener('change', update)
+  $('reveal').onclick = () => {
+    revealed = true
+    $('reveal').hidden = true
+    document.querySelectorAll('.scores').forEach(p=>p.hidden=false)
+    update()
+  }
+  $('save').onclick = () => {
+    const data = JSON.stringify({ suite, runs, judgments:update() }, null, 2)
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(new Blob([data],{type:'application/json'}))
+    a.download = 'design-judgments.json'
+    a.click()
+    setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+  }
+  update()
+}
+</script>
+</html>
