@@ -20,6 +20,7 @@ button,select{border:1px solid #abbab4;border-radius:6px;background:white;color:
 button{cursor:pointer;background:#115748;color:white;border-color:#115748;margin:10px 8px 10px 0}
 label{display:flex;flex-direction:column;gap:5px}label span{font-size:14px}
 article{padding:15px;background:white;margin:12px 0;border-radius:8px}
+h3 a{float:right;font-size:14px;font-weight:500}
 ol{padding-left:24px;margin:5px 0}li{margin-bottom:6px}
 output{display:block;color:#165946}strong{color:#922f13}details{margin:12px 0}
 summary{cursor:pointer;font-weight:650}#results{background:#e2ede7;border-radius:8px;padding:0 16px}
@@ -90,7 +91,12 @@ for (const [n,c] of cases.entries()) {
   const pair = add(section,'div','','pair')
   c.pages.forEach((p,i) => {
     const column = add(pair,'div')
-    add(column,'h3',sides[i])
+    const caption = add(column,'h3',sides[i])
+    const link = add(caption,'a','Open full size ↗')
+    link.setAttribute('aria-label','Open ' + title + ' ' + sides[i] + ' in a new tab')
+    link.href = URL.createObjectURL(new Blob([p.body],{type:'text/html;charset=utf-8'}))
+    link.target = '_blank'
+    link.rel = 'noopener noreferrer'
     const screen = add(column,'div','','screen')
     const frame = add(screen,'iframe')
     frame.setAttribute('sandbox','')
