@@ -78,10 +78,10 @@ export async function buildAuditResult(input: BuildAuditResultInput): Promise<Au
   } else {
     try {
       const llm = await brain.auditDesign(state, 'Multi-dimensional audit', [], prompt)
+      llmTokens = llm.tokensUsed ?? 0
       if (llm.parseError) {
         throw new Error(`brain.auditDesign parse failed: ${llm.parseError}`)
       }
-      llmTokens = llm.tokensUsed ?? 0
       const parsed = parseAuditResponse(llm.raw)
       scores = parsed.scores
     } catch (err) {

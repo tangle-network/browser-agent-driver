@@ -193,6 +193,13 @@ export interface A11yViolation {
   helpUrl: string
 }
 
+export interface AuditPassResult {
+  id: string
+  status: 'scored' | 'invalid' | 'failed'
+  score?: number
+  tokensUsed?: number
+}
+
 // ── Audit Result ───────────────────────────────────────────────────────────
 
 /**
@@ -205,6 +212,8 @@ export interface PageAuditResult {
   strengths: string[]
   findings: DesignFinding[]
   classification?: PageClassification
+  /** Each requested page pass, including responses that could not be scored. */
+  passResults?: AuditPassResult[]
   rubricFragments?: string[]  // ids of applied fragments
   measurements?: MeasurementBundle
   designSystemScore?: DesignSystemScore

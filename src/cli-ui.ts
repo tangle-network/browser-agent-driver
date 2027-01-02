@@ -5,7 +5,21 @@
  * Degrades gracefully: colors off when piped, spinner disabled in non-TTY.
  */
 
+import { spawn } from 'node:child_process'
 import chalk from 'chalk'
+
+/** The viewer still works over its printed URL on a headless host. */
+export function openInBrowser(url: string): void {
+  const cmd = process.platform === 'darwin' ? 'open'
+    : process.platform === 'win32' ? 'start'
+    : 'xdg-open'
+  const warn = () => cliWarn('Could not open a browser. Use the viewer URL above.')
+  try {
+    spawn(cmd, [url], { detached: true, stdio: 'ignore' }).once('error', warn).unref()
+  } catch {
+    warn()
+  }
+}
 
 // ── Formatting ──
 

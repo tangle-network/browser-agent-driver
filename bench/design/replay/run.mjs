@@ -21,15 +21,23 @@ const cases = JSON.parse(local('cases.json')).map(({ id, profile, checks }) => {
 const pages = cases.flatMap(c => c.pages).sort((a, b) => a.key.localeCompare(b.key))
 const suite = hash(JSON.stringify({ flags, cases }))
 
-function unpack(dir, page, url) {
+function unpack(dir, page, url, allowLegacy = false) {
   const report = read(join(dir, page.key, 'report.json'))
   const p = report.pages?.[0]
   if (report.pages?.length !== 1 || report.url !== url || p?.url !== url ||
       report.profile !== page.profile || p.referenceArtifact) throw Error('Mismatched page or evaluator')
   if (p.error || p.auditResult?.error) throw Error(p.error || p.auditResult.error)
+  const legacy = allowLegacy && report.summary?.complete === undefined && p.passResults === undefined
+  const passes = p.passResults
+  if (!legacy && (report.summary?.complete !== true || !Array.isArray(passes) || passes.length !== 1 ||
+      passes[0]?.id !== 'standard' || passes[0]?.status !== 'scored' ||
+      !Number.isFinite(passes[0].score) || passes[0].score < 1 || passes[0].score > 10 ||
+      !Number.isFinite(p.auditResult?.rollup?.score) || p.auditResult.rollup.score < 1 ||
+      p.auditResult.rollup.score > 10)) throw Error('Incomplete audit or missing standard pass')
   if (!Array.isArray(p.findings) || !p.findings.every(f => typeof f?.description === 'string' && f.description.trim()) ||
       !Number.isFinite(p.score) || p.score < 1 || p.score > 10) throw Error('Invalid findings or score')
   return {
+    legacy, passResults: passes,
     findings: p.findings.map(({ description, location, severity }) => ({ description, location, severity })),
     score: p.score, rollup: p.auditResult?.rollup?.score ?? null,
     tokens: p.auditResult?.tokensUsed ?? null, rubric: p.auditResult?.rubricHash ?? null,
@@ -94,7 +102,7 @@ function loadRun(dir, arm) {
       const receipt = read(join(sink, 'receipt.json'))
       if (hash(readFileSync(join(dir, 'pages', p.key + '.html'))) !== p.key ||
           hash(readFileSync(join(sink, 'report.json'))) !== receipt.digest) throw Error('Evidence changed')
-      reports[p.key] = { ...receipt, ...unpack(dir, p, meta.baseUrl + '/' + p.key + '.html') }
+      reports[p.key] = { ...receipt, ...unpack(dir, p, meta.baseUrl + '/' + p.key + '.html', true) }
     } catch (error) {
       console.warn(p.key, error.message)
       reports[p.key] = { error: 'Failed or incomplete' }

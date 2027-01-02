@@ -89,6 +89,7 @@ export class DesignAuditor {
       findings: allFindings,
       screenshots: keyScreenshots,
       score: evaluation.score,
+      ...(evaluation.parseError ? { error: evaluation.parseError } : {}),
     };
   }
 
@@ -133,13 +134,15 @@ export class DesignAuditor {
 
     // Health score: 100 - (critical * 15 + major * 5 + minor * 1), clamped to 0-100
     const deductions = critical * 15 + major * 5 + minor * 1;
-    const healthScore = Math.max(0, Math.min(100, 100 - deductions));
+    const complete = flowResults.length > 0 && flowResults.every(flow => !flow.error);
+    const healthScore = complete ? Math.max(0, Math.min(100, 100 - deductions)) : 0;
 
     return {
       timestamp: new Date().toISOString(),
       flows: flowResults,
       summary: {
         healthScore,
+        complete,
         totalFindings: allFindings.length,
         critical,
         major,
@@ -157,7 +160,8 @@ export function generateDesignAuditReport(report: DesignAuditReport): string {
 
   lines.push('# Design Audit Report');
   lines.push(`**Date:** ${report.timestamp}`);
-  lines.push(`**Health Score:** ${report.summary.healthScore}/100`);
+  if (report.summary.complete === false || report.flows.some(flow => flow.error)) lines.push('**Health Score:** Incomplete audit');
+  else lines.push(`**Health Score:** ${report.summary.healthScore}/100`);
   lines.push('');
 
   // Summary
@@ -176,14 +180,14 @@ export function generateDesignAuditReport(report: DesignAuditReport): string {
   for (const flow of report.flows) {
     lines.push(`## Flow: ${flow.flow}`);
     const goalStatus = flow.reachedGoal ? 'Reached' : 'Not reached';
-    lines.push(`**Steps:** ${flow.steps} | **Score:** ${flow.score}/10 | **Goal:** ${goalStatus}`);
+    lines.push(`**Steps:** ${flow.steps} | **Score:** ${flow.error ? 'Unknown' : flow.score + '/10'} | **Goal:** ${goalStatus}`);
     if (flow.error) {
       lines.push(`**Error:** ${flow.error}`);
     }
     lines.push('');
 
     if (flow.findings.length === 0) {
-      lines.push('No issues found.');
+      if (!flow.error) lines.push('No issues found.');
     } else {
       lines.push('| Severity | Category | Description | Location | Suggestion |');
       lines.push('|----------|----------|-------------|----------|------------|');

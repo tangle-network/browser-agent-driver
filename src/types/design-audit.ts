@@ -76,6 +76,8 @@ export interface DesignAuditReport {
   timestamp: string;
   flows: FlowAuditResult[];
   summary: {
+    /** An incomplete audit has no health measurement. Its numeric placeholder is zero. */
+    complete?: boolean;
     healthScore: number;
     totalFindings: number;
     critical: number;

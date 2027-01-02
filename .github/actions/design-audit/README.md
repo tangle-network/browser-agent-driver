@@ -68,7 +68,8 @@ jobs:
 
 | Output | Description |
 |---|---|
-| `score` | Average design audit score (0-10) |
+| `score` | Numeric score used by the existing threshold. Check `complete` before comparing scores. |
+| `complete` | `true` for complete coverage, `false` for missing pages or passes, `unknown` for older reports |
 | `findings` | Total findings count |
 | `critical` | Critical findings count |
 | `report-path` | Path to `report.json` artifact |
@@ -76,7 +77,7 @@ jobs:
 ## What gets posted
 
 The PR comment includes:
-- Overall score with a calibration bar
+- Overall score with a calibration bar or an incomplete audit warning
 - Findings breakdown (critical/major/minor)
 - **Top 5 fixes by ROI** with impact / effort / blast / CSS fix
 

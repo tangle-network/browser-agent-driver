@@ -52,11 +52,12 @@ export function lowestRollupCap(pages: Array<{ ethicsViolations?: EthicsViolatio
 export function printScoreBreakdown(page: { auditResult?: unknown }): void {
   const result = page.auditResult as
     | {
+        error?: string
         scores?: Record<string, { score: number; range: [number, number]; confidence: string }>
         rollup?: { score: number; range: [number, number]; confidence: string; rule: string }
       }
     | undefined
-  if (!result || !result.scores || !result.rollup) return
+  if (!result || result.error || !result.scores || !result.rollup) return
 
   const dimOrder = ['product_intent', 'visual_craft', 'trust_clarity', 'workflow', 'content_ia']
   for (const dim of dimOrder) {
@@ -80,6 +81,27 @@ export function printScoreBreakdown(page: { auditResult?: unknown }): void {
 // Report generation
 // ---------------------------------------------------------------------------
 
+/** A page with failed passes can still have useful evidence. Its score is
+ * provisional and cannot establish a complete comparison across repetitions. */
+export function auditSummary(results: PageAuditResult[]) {
+  const scored = results.length > 0 && results.every(r => !r.error && Number.isFinite(r.score))
+  const complete = scored && results.every(r => !missingPasses(r))
+  // Keep the numeric failure sentinel for existing report.json consumers.
+  const avgScore = scored ? results.reduce((sum, r) => sum + r.score, 0) / results.length : 0
+  return { avgScore, complete }
+}
+
+export function missingPasses(page: PageAuditResult): string {
+  const missing = (page.passResults ?? []).filter(p => p.status !== 'scored')
+    .map(p => p.id + ' (' + p.status + ')')
+  const audit = page.auditResult as { error?: string; rollup?: { score?: number } } | undefined
+  const expectsRollup = audit || page.passResults || page.referenceArtifact
+  if (!page.error && expectsRollup && (audit?.error || !Number.isFinite(audit?.rollup?.score))) {
+    missing.push('multidimensional score')
+  }
+  return missing.join(', ')
+}
+
 function generateReport(
   results: PageAuditResult[],
   profile: string | undefined,
@@ -87,9 +109,7 @@ function generateReport(
   redesignSection?: string,
 ): string {
   const lines: string[] = []
-  const avgScore = results.length > 0
-    ? results.reduce((sum, r) => sum + r.score, 0) / results.length
-    : 0
+  const { avgScore, complete } = auditSummary(results)
 
   const allFindings = results.flatMap(r => r.findings)
   const critical = allFindings.filter(f => f.severity === 'critical').length
@@ -111,15 +131,17 @@ function generateReport(
     for (const c of classifications) lines.push(`- ${c}`)
   }
   lines.push(`**Pages audited:** ${results.length}`)
-  lines.push(`**Overall score:** ${avgScore.toFixed(1)}/10`)
+  lines.push(complete ? `**Overall score:** ${avgScore.toFixed(1)}/10` : '**Overall score:** Incomplete audit')
   lines.push(`**Findings:** ${allFindings.length} (${critical} critical, ${major} major, ${minor} minor)`)
   if (totalTokens > 0) lines.push(`**Tokens used:** ${totalTokens.toLocaleString()}`)
   lines.push('')
 
   // Score bar
-  const scoreBar = '█'.repeat(Math.round(avgScore)) + '░'.repeat(10 - Math.round(avgScore))
-  lines.push(`\`${scoreBar}\` ${avgScore.toFixed(1)}/10`)
-  lines.push('')
+  if (complete) {
+    const scoreBar = '█'.repeat(Math.round(avgScore)) + '░'.repeat(10 - Math.round(avgScore))
+    lines.push(`\`${scoreBar}\` ${avgScore.toFixed(1)}/10`)
+    lines.push('')
+  }
 
   // ── Top Fixes (by ROI) — the headline section users actually read first ──
   if (topFixes.length > 0) {
@@ -163,8 +185,12 @@ function generateReport(
   for (const result of results) {
     lines.push(`## ${result.url}`)
     lines.push('')
-    const pageBar = '█'.repeat(Math.round(result.score)) + '░'.repeat(10 - Math.round(result.score))
-    lines.push(`**Score:** \`${pageBar}\` ${result.score}/10`)
+    if (!result.error) {
+      const pageBar = '█'.repeat(Math.round(result.score)) + '░'.repeat(10 - Math.round(result.score))
+      lines.push(`**Score:** \`${pageBar}\` ${result.score}/10`)
+    }
+    const missing = missingPasses(result)
+    if (missing) lines.push(`**Unscored passes:** ${missing}`)
     if (result.summary) lines.push(`**Summary:** ${result.summary}`)
     if (result.error) lines.push(`**Error:** ${result.error}`)
     lines.push('')

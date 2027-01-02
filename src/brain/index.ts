@@ -7,7 +7,7 @@
 
 import { generateText } from 'ai';
 import type { ModelMessage, LanguageModel, SystemModelMessage } from 'ai';
-import type { PageState, AgentConfig, DesignFinding, GoalVerification, Plan } from '../types.js';
+import type { PageState, AgentConfig, GoalVerification, Plan } from '../types.js';
 import { SYSTEM_PROMPT } from './prompts.js';
 
 import type { BrainDecision, QualityEvaluation, LinkScoutRecommendation, UserContent } from './types.js';
@@ -382,8 +382,9 @@ export class Brain implements BrainModelHost, BrainSystemPromptHost, BrainEvalua
     goal: string,
     checkpoints: string[],
     systemPrompt?: string,
-  ): Promise<{ score: number; findings: DesignFinding[]; raw: string; tokensUsed?: number; designSystemScore?: Record<string, unknown>; parseError?: string }> {
-    return auditDesignImpl(this, state, goal, checkpoints, systemPrompt);
+    contract?: 'page' | 'custom',
+  ): ReturnType<typeof auditDesignImpl> {
+    return auditDesignImpl(this, state, goal, checkpoints, systemPrompt, contract);
   }
 
   /**

@@ -61,7 +61,7 @@ async function main(): Promise<void> {
     await runViewCommand({
       runDir: positionals[1],
       port: values.port,
-      noOpen: values['no-open'],
+      noOpen: values.open === false,
     });
     return;
   }
@@ -172,7 +172,7 @@ async function main(): Promise<void> {
       visibility: values.visibility,
       badAppUrl: values['bad-app-url'],
       apiKey: values['api-key'],
-      noCopy: values['no-copy'],
+      noCopy: values.copy === false,
       json: values.json,
     });
     return;

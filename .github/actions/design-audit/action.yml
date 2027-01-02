@@ -52,6 +52,9 @@ outputs:
   score:
     description: 'Average design audit score (0-10)'
     value: ${{ steps.audit.outputs.score }}
+  complete:
+    description: 'Whether all pages and passes were scored (true, false, or unknown for older reports)'
+    value: ${{ steps.audit.outputs.complete }}
   findings:
     description: 'Total number of findings'
     value: ${{ steps.audit.outputs.findings }}
@@ -159,12 +162,19 @@ runs:
         FINDINGS=$(REPORT_PATH="$REPORT" node -e 'const fs=require("fs"); const d=JSON.parse(fs.readFileSync(process.env.REPORT_PATH,"utf-8")); console.log(d.summary.totalFindings);')
         CRITICAL=$(REPORT_PATH="$REPORT" node -e 'const fs=require("fs"); const d=JSON.parse(fs.readFileSync(process.env.REPORT_PATH,"utf-8")); console.log(d.summary.critical);')
 
+        COMPLETE=$(REPORT_PATH="$REPORT" node -e 'const d=JSON.parse(require("fs").readFileSync(process.env.REPORT_PATH,"utf-8")); console.log(typeof d.summary.complete === "boolean" ? d.summary.complete : "unknown");')
+        echo "complete=$COMPLETE" >> "$GITHUB_OUTPUT"
         echo "score=$SCORE" >> "$GITHUB_OUTPUT"
         echo "findings=$FINDINGS" >> "$GITHUB_OUTPUT"
         echo "critical=$CRITICAL" >> "$GITHUB_OUTPUT"
         echo "report=$REPORT" >> "$GITHUB_OUTPUT"
 
-        echo "Score: $SCORE / 10"
+        if [ "$COMPLETE" = false ]; then
+          echo "::warning::Incomplete design audit. Inspect the unscored pages and passes before comparing results."
+        else
+          echo "Score: $SCORE / 10"
+          if [ "$COMPLETE" = unknown ]; then echo "This report predates pass coverage."; fi
+        fi
         echo "Findings: $FINDINGS ($CRITICAL critical)"
 
     - name: Upload audit artifacts
@@ -204,7 +214,12 @@ runs:
           const safe = (s) => String(s ?? '').replace(/`/g, "'").replace(/\r?\n/g, ' ');
           let body = '## bad design audit\n\n';
           body += '**URL:** ' + safe(url) + '\n';
-          body += '**Score:** `' + bar(score) + '` ' + score + '/10\n';
+          if (d.summary.complete === false) {
+            body += '**Incomplete audit.** Some pages or passes could not be scored. Inspect the report before comparing results.\n';
+          } else {
+            body += '**Score:** `' + bar(score) + '` ' + score + '/10\n';
+            if (d.summary.complete !== true) body += 'This report predates pass coverage.\n';
+          }
           body += '**Findings:** ' + d.summary.totalFindings + ' (' + d.summary.critical + ' critical, ' + d.summary.major + ' major, ' + d.summary.minor + ' minor)\n\n';
           if (top.length > 0) {
             body += '### Top Fixes (by ROI)\n\n';

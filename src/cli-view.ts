@@ -16,7 +16,7 @@ import * as fs from 'node:fs'
 import * as path from 'node:path'
 import * as http from 'node:http'
 import { fileURLToPath } from 'node:url'
-import { spawn } from 'node:child_process'
+import { openInBrowser } from './cli-ui.js'
 import chalk from 'chalk'
 import { deriveAnswer } from './answer.js'
 
@@ -319,17 +319,6 @@ const MIME: Record<string, string> = {
   '.webm': 'video/webm',
   '.mp4': 'video/mp4',
   '.mov': 'video/quicktime',
-}
-
-function openInBrowser(url: string): void {
-  const cmd = process.platform === 'darwin' ? 'open'
-    : process.platform === 'win32' ? 'start'
-    : 'xdg-open'
-  try {
-    spawn(cmd, [url], { detached: true, stdio: 'ignore' }).unref()
-  } catch {
-    // Best-effort — user can copy the URL from the terminal
-  }
 }
 
 /**

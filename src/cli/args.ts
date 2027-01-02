@@ -77,7 +77,7 @@ export function parseCliArgs() {
       modality: { type: 'string' },
       // bad view
       port: { type: 'string' },
-      'no-open': { type: 'boolean' },
+      open: { type: 'boolean' },
       // bad run --show-cursor (overlay)
       'show-cursor': { type: 'boolean' },
       // bad run --live (open SSE-streaming live viewer alongside the run)
@@ -157,7 +157,7 @@ export function parseCliArgs() {
       // `bad share` flags
       visibility: { type: 'string' },
       'bad-app-url': { type: 'string' },
-      'no-copy': { type: 'boolean' },
+      copy: { type: 'boolean' },
 
       // preview / stream / interrupt
       'max-steps': { type: 'string' },

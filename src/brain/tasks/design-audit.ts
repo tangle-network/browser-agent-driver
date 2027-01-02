@@ -37,6 +37,7 @@ export async function auditDesignImpl(
   goal: string,
   checkpoints: string[],
   systemPrompt?: string,
+  contract: 'page' | 'custom' = systemPrompt === undefined ? 'page' : 'custom',
 ): Promise<{ score: number; findings: DesignFinding[]; raw: string; tokensUsed?: number; designSystemScore?: Record<string, unknown>; parseError?: string }> {
   const textContent = `GOAL: ${goal}
 
@@ -87,6 +88,19 @@ Audit this page for design quality, UX issues, and visual bugs.`;
       }
     }
 
+    // Classifiers, CSS generation and multidimensional scoring use different
+    // response shapes. Only an actual page pass promises a score and findings.
+    if (contract === 'page') {
+      if (typeof parsed?.score !== 'number' || !Number.isFinite(parsed.score)
+          || parsed.score < 1 || parsed.score > 10) {
+        throw new Error('Expected a page score between 1 and 10');
+      }
+      if (!Array.isArray(parsed.findings)
+          || !parsed.findings.every(f => typeof f?.description === 'string' && f.description.trim())) {
+        throw new Error('Expected a findings array with a description for each finding');
+      }
+    }
+
     const VALID_CATEGORIES = new Set(['visual-bug', 'layout', 'contrast', 'alignment', 'spacing', 'typography', 'accessibility', 'ux']);
     const VALID_SEVERITIES = new Set(['critical', 'major', 'minor']);
 
@@ -130,7 +144,7 @@ Audit this page for design quality, UX issues, and visual bugs.`;
     };
   } catch (err) {
     return {
-      score: 5,
+      score: contract === 'page' ? 0 : 5,
       findings: [],
       raw,
       tokensUsed,
