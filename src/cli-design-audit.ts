@@ -166,6 +166,8 @@ export interface DesignAuditOptions {
   referenceGrounded?: boolean
   /** Force the v1 (linter) audit even when a corpus is present. */
   v1?: boolean
+  /** Send the captured viewport to the v1 scoring provider. Off by default. */
+  vision?: boolean
   /** Reference-grounded taste judge backend: `text` (default) or `vision`. */
   judge?: string
   /** Vision-judge ensemble, e.g. `"openai:gpt-5.4,anthropic:claude-opus-4-8"`. */
@@ -323,10 +325,11 @@ export async function runDesignAudit(opts: DesignAuditOptions): Promise<void> {
     : opts.referenceGrounded || opts.reference || hasPopulatedCorpus()
       ? 'reference-grounded'
       : 'v1'
+  const v1Vision = evalMode === 'v1' && opts.vision === true
   const referenceCommonOpts: ReferenceCommonOpts =
     evalMode === 'reference-grounded'
       ? await setupReferenceGrounded(opts, modelName, provider)
-      : { evalMode }
+      : { evalMode, ...(v1Vision ? { v1Vision } : {}) }
 
   // Telemetry: every design-audit invocation gets a stable runId. Child
   // envelopes link back via parentRunId so fleet rollups can reconstruct
@@ -347,6 +350,11 @@ export async function runDesignAudit(opts: DesignAuditOptions): Promise<void> {
     : `${auditPasses.length} audit passes (${auditPasses.join(', ')})`
   console.log(`  ${profileLabel} ${chalk.dim('·')} ${chalk.cyan(modelName)} ${chalk.dim('·')} ${vw}×${vh} ${chalk.dim('·')} ${passLabel} ${chalk.dim('·')} up to ${maxPages} pages`)
   console.log(`  ${chalk.dim('→')} ${opts.url}`)
+  if (v1Vision) {
+    console.log(`  --vision sends viewport PNGs to ${provider} for each v1 page pass and multidimensional score.`)
+  } else if (opts.vision) {
+    console.warn('  --vision applies only to v1. Reference audits use their own --judge setting.')
+  }
   console.log('')
 
   const storageState = opts.storageState ? path.resolve(opts.storageState) : undefined
@@ -380,7 +388,8 @@ export async function runDesignAudit(opts: DesignAuditOptions): Promise<void> {
     apiKey,
     provider: provider,
     baseUrl: opts.baseUrl ?? process.env.LLM_BASE_URL,
-    vision: true,
+    vision: evalMode === 'reference-grounded' || v1Vision,
+    claudeCodeStreamingInput: v1Vision && provider === 'claude-code',
     debug: opts.debug,
     llmTimeoutMs: 120_000, // design audits generate ~8k tokens of structured JSON — need 2min
   })
@@ -487,6 +496,7 @@ export async function runDesignAudit(opts: DesignAuditOptions): Promise<void> {
       profile,
       url: opts.url,
       pages: results,
+      ...(v1Vision ? { visionRequested: true } : {}),
       topFixes,
       summary: { avgScore, complete, totalFindings: allFindings.length, critical, major, minor },
     }, null, 2))

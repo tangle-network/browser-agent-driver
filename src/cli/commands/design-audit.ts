@@ -65,6 +65,8 @@ export async function runDesignAuditCommand(values: CliValues): Promise<void> {
     reference: values.reference,
     referenceGrounded: values['reference-grounded'],
     v1: values.v1,
+    // A strategy alone does not opt a design audit into sharing screenshots.
+    vision: values.vision === true && ['auto', 'always'].includes(values['vision-strategy'] ?? 'auto'),
     judge: values.judge,
     judgeModels: values['judge-models'],
   });

@@ -22,7 +22,7 @@ import type { ModelSelection, GenerateResult } from '../model-client.js';
  */
 export interface BrainDesignAuditHost {
   debug: boolean;
-  buildUserContent(text: string, screenshot?: string, forceVision?: boolean): UserContent;
+  buildUserContent(text: string, screenshot?: string, forceVision?: boolean, mediaType?: string): UserContent;
   generate(
     system: string | SystemModelMessage[],
     messages: ModelMessage[],
@@ -53,7 +53,7 @@ ${state.snapshot}
 
 Audit this page for design quality, UX issues, and visual bugs.`;
 
-  const userContent = self.buildUserContent(textContent, state.screenshot, true);
+  const userContent = self.buildUserContent(textContent, state.screenshot, true, state.screenshotMediaType);
 
   const result = await self.generate(
     systemPrompt ?? DESIGN_AUDIT_PROMPT,

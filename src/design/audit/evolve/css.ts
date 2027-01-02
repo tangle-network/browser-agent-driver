@@ -10,7 +10,7 @@ import type { Brain } from '../../../brain/index.js'
 import type { DesignFinding, DesignEvolveResult } from '../../../types.js'
 import type { PlaywrightDriver } from '../../../drivers/playwright.js'
 import type { SupportedProvider } from '../../../provider-defaults.js'
-import { auditOnePage } from '../pipeline.js'
+import { auditOnePage, observeForAudit } from '../pipeline.js'
 import { compareScores, formatChange, formatRating, measuredScore, recordRound } from './progress.js'
 import type { resolveAuditPasses } from '../evaluate.js'
 import { getTelemetry } from '../../../telemetry/index.js'
@@ -73,7 +73,7 @@ export async function runEvolveLoop(
 
       const fixPrompt = buildFixGenerationPrompt(topFindings)
       const fixResult = await brain.auditDesign(
-        await driver.observe(),
+        await observeForAudit(driver, referenceCommonOpts?.evalMode),
         'Generate CSS fixes for the design issues listed below',
         [],
         fixPrompt,

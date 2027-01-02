@@ -248,9 +248,7 @@ export async function getModelImpl(
           ...(process.env.CLAUDE_CODE_CLI_PATH ? { pathToClaudeCodeExecutable: process.env.CLAUDE_CODE_CLI_PATH } : {}),
           permissionMode: 'default',
           allowDangerouslySkipPermissions: false,
-          // The Claude Code SDK only forwards image parts when streaming input
-          // is on; the vision-judge wiring sets this so completeVision images
-          // are not silently dropped. Left off for every other claude-code path.
+          // The Claude Code SDK only forwards image parts with streaming input.
           ...(self.claudeCodeStreamingInput ? { streamingInput: 'always' as const } : {}),
           ...(self.debug ? { verbose: true } : {}),
           ...(self.debug

@@ -422,6 +422,7 @@ ${H('OPTIONS')}
   ${D('LLM configuration')}
   ${C('-m, --model')} <name>          LLM model ${D('(default: gpt-5.4)')}
       ${C('--provider')} <name>       LLM provider: ${D('openai, anthropic, google, cli-bridge, codex-cli, claude-code, sandbox-backend')}
+      ${C('--vision')}                Send viewport PNGs to the v1 design-audit scoring provider (off by default)
       ${C('--audit-passes')} <mode>   design-audit only: ${D('standard, deep, max, or product,visual,trust')}
       ${C('--model-adaptive')}        Enable adaptive model routing for decide() turns
       ${C('--nav-model')} <name>      Fast navigation model for adaptive routing
