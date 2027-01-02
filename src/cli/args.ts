@@ -9,7 +9,8 @@ import { parseArgs } from 'node:util';
  * replaced — subcommand groups (jobs/reports) dispatch before this runs.
  */
 export function parseCliArgs() {
-  return parseArgs({
+  const { tokens, ...parsed } = parseArgs({
+    tokens: true,
     allowPositionals: true,
     allowNegative: true,
     options: {
@@ -175,6 +176,13 @@ export function parseCliArgs() {
       version: { type: 'boolean', short: 'v', default: false },
     },
   });
+
+  // A caller may append a preset after the user's flags. An explicit image
+  // opt-out wins in either order for design audits only.
+  if (parsed.positionals[0] === 'design-audit' && tokens.some(t =>
+    t.kind === 'option' && (t.rawName === '--no-vision' || (t.name === 'vision-strategy' && t.value === 'never'))
+  )) parsed.values.vision = false;
+  return parsed;
 }
 
 export type ParsedCli = ReturnType<typeof parseCliArgs>;

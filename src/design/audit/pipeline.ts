@@ -43,6 +43,15 @@ import type {
   ReferenceGroundedConfig,
 } from './reference/index.js'
 
+// A driver can capture JPEGs for its own artifacts. Only the explicit v1
+// scoring path below may attach a viewport to an outgoing model request.
+export async function observeForAudit(driver: PlaywrightDriver, mode?: EvalMode) {
+  const state = await driver.observe()
+  if (mode === 'reference-grounded') return state
+  const { screenshot, screenshotMediaType, ...context } = state
+  return context
+}
+
 export interface AuditOnePageOptions {
   brain: Brain
   driver: PlaywrightDriver
@@ -136,7 +145,7 @@ export async function auditOnePage(opts: AuditOnePageOptions): Promise<PageAudit
       await page.addStyleTag({ content: opts.cssOverride })
       await page.waitForTimeout(500)
     }
-    const state = await driver.observe()
+    const state = await observeForAudit(driver, opts.evalMode)
 
     // ── 2. Save screenshot ──
     let screenshotPath: string | undefined
