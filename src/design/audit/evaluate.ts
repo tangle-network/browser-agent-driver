@@ -22,6 +22,7 @@ import type {
   ComposedRubric,
   MeasurementBundle,
   PageAuditResult,
+  AuditPassResult,
 } from './types.js'
 import { impactToSeverity } from './measure/index.js'
 import { computeRoi, annotateRoi } from './roi.js'
@@ -581,6 +582,12 @@ export function measurementsToFindings(measurements: MeasurementBundle): DesignF
   return findings
 }
 
+export class AuditPassFailure extends Error {
+  constructor(message: string, readonly passResults: AuditPassResult[], readonly tokensUsed?: number) {
+    super(message)
+  }
+}
+
 /**
  * Run the full evaluation pipeline for one page.
  *
@@ -598,42 +605,36 @@ export async function evaluatePage(
 
   // Run independent subjective passes concurrently. Deterministic findings are
   // still merged once below; this only broadens the LLM review surface.
-  const passResults = await Promise.allSettled(
-    passes.map(async pass => ({
-      pass,
-      result: await brain.auditDesign(
-        input.state,
-        pass.goal,
-        [],
-        buildEvalPrompt(input, pass),
-      ),
-    })),
+  const attempts = await Promise.allSettled(
+    passes.map(async pass => brain.auditDesign(input.state, pass.goal, [], buildEvalPrompt(input, pass), 'page')),
   )
-
-  const fulfilled = passResults
-    .filter((r): r is PromiseFulfilledResult<{
-      pass: AuditPass
-      result: Awaited<ReturnType<Brain['auditDesign']>>
-    }> => r.status === 'fulfilled')
-    .map(r => r.value)
-
-  if (fulfilled.length === 0) {
-    const reason = passResults.find((r): r is PromiseRejectedResult => r.status === 'rejected')?.reason
-    throw reason instanceof Error ? reason : new Error(String(reason ?? 'All audit passes failed'))
+  const passResults: AuditPassResult[] = []
+  const parsedPasses = []
+  let tokensUsed: number | undefined
+  for (const [index, attempt] of attempts.entries()) {
+    const pass = passes[index]
+    if (attempt.status === 'rejected') {
+      passResults.push({ id: pass.id, status: 'failed' })
+      continue
+    }
+    const result = attempt.value
+    if (result.tokensUsed !== undefined) tokensUsed = (tokensUsed ?? 0) + result.tokensUsed
+    const usage = { id: pass.id, tokensUsed: result.tokensUsed }
+    if (result.parseError) {
+      passResults.push({ ...usage, status: 'invalid' })
+      continue
+    }
+    passResults.push({ ...usage, status: 'scored', score: result.score })
+    parsedPasses.push({ pass, result, parsed: parseAuditResponse(result.raw) })
   }
-  const unparsable = fulfilled.filter(({ result }) => result.parseError)
-  if (unparsable.length === fulfilled.length) {
-    throw new Error(`All audit passes returned unparsable JSON: ${unparsable.map(({ result }) => result.parseError).join('; ')}`)
+  if (!parsedPasses.length) {
+    const details = attempts.map((attempt, index) => {
+      const issue = attempt.status === 'rejected' ? attempt.reason : attempt.value.parseError
+      return passes[index].id + ': ' + (issue instanceof Error ? issue.message : String(issue))
+    })
+    throw new AuditPassFailure('No usable page audit: ' + details.join('; '), passResults, tokensUsed)
   }
 
-  // Parse summary/strengths/designSystemScore from raw LLM response
-  const parsedPasses = fulfilled
-    .filter(({ result }) => !result.parseError)
-    .map(({ pass, result }) => ({
-      pass,
-      result,
-      parsed: parseAuditResponse(result.raw),
-    }))
   const summary = buildMergedSummary(parsedPasses)
   const strengths = mergeStrengths(parsedPasses.flatMap(p => p.parsed.strengths))
   let designSystemScore = mergeDesignSystemScores(parsedPasses.map(p => p.parsed.designSystemScore))
@@ -649,7 +650,7 @@ export async function evaluatePage(
     'ux',
   ])
   const visualFindings = dedupeFindings(
-    fulfilled.flatMap(({ result }) => result.findings.filter(f => visualCategories.has(f.category))),
+    parsedPasses.flatMap(({ result }) => result.findings.filter(f => visualCategories.has(f.category))),
   )
 
   // Merge: deterministic measurements first (they're ground truth), then visual
@@ -671,7 +672,7 @@ export async function evaluatePage(
   // Only hard-cap the overall score in catastrophic cases (broken contrast on
   // most text). Otherwise trust the LLM's visual judgment and let the
   // accessibility dimension carry the measurement story.
-  let finalScore = conservativeScore(fulfilled.map(p => p.result.score), input.overrides?.conservativeWeights)
+  let finalScore = conservativeScore(parsedPasses.map(p => p.result.score), input.overrides?.conservativeWeights)
   const contrastFailRate = 1 - input.measurements.contrast.summary.aaPassRate
   const trueCriticalA11y = input.measurements.a11y.violations.filter(
     v => v.impact === 'critical',
@@ -692,7 +693,8 @@ export async function evaluatePage(
     measurements: input.measurements,
     designSystemScore: designSystemScore as PageAuditResult['designSystemScore'],
     screenshotPath: input.screenshotPath,
-    tokensUsed: fulfilled.reduce((sum, p) => sum + (p.result.tokensUsed ?? 0), 0),
+    tokensUsed,
+    passResults,
   }
 }
 

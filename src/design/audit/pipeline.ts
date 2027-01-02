@@ -15,7 +15,7 @@ import { PlaywrightDriver } from '../../drivers/playwright.js'
 import { classifyPage, defaultClassification } from './classify.js'
 import { composeRubric, composeRubricFromProfile } from './rubric/loader.js'
 import { gatherMeasurements } from './measure/index.js'
-import { evaluatePage, type AuditPassId, type AuditOverrides } from './evaluate.js'
+import { AuditPassFailure, evaluatePage, type AuditPassId, type AuditOverrides } from './evaluate.js'
 import { dismissCookieBanners } from '../cookie-consent.js'
 import type { PageAuditResult, PageClassification } from './types.js'
 import { getTelemetry, shortHash } from '../../telemetry/index.js'
@@ -345,7 +345,7 @@ export async function auditOnePage(opts: AuditOnePageOptions): Promise<PageAudit
         durationMs: Date.now() - startedAt,
         ...(provider && model ? { model: { provider, name: model } } : {}),
         data: { url },
-        metrics: { score: 0, findingCount: 0 },
+        metrics: err instanceof AuditPassFailure && err.tokensUsed !== undefined ? { tokensUsed: err.tokensUsed } : {},
         error,
       })
     }
@@ -353,6 +353,7 @@ export async function auditOnePage(opts: AuditOnePageOptions): Promise<PageAudit
       url,
       score: 0,
       summary: 'Audit failed',
+      ...(err instanceof AuditPassFailure ? { passResults: err.passResults, tokensUsed: err.tokensUsed } : {}),
       strengths: [],
       findings: [],
       ethicsViolations: [],

@@ -22,6 +22,8 @@ import { runEvolveLoop, runAgentEvolveLoop, generateEvolveReport, buildApplyProm
 import type { ReferenceCommonOpts } from './design/audit/evolve/index.js'
 import {
   parseTagList,
+  auditSummary,
+  missingPasses,
   printEthicsViolations,
   lowestRollupCap,
   printScoreBreakdown,
@@ -97,6 +99,7 @@ export interface PageAuditResult {
   designSystemScore?: Record<string, number>
   /** Auto-detected page classification */
   classification?: Gen2PageAuditResult['classification']
+  passResults?: Gen2PageAuditResult['passResults']
   /** Rubric fragments applied */
   rubricFragments?: string[]
   /** Deterministic measurements */
@@ -408,6 +411,12 @@ export async function runDesignAudit(opts: DesignAuditOptions): Promise<void> {
     const result = gen2 as PageAuditResult
     results.push(result)
 
+    const missing = missingPasses(result)
+    if (missing) console.warn('  Unscored passes: ' + missing)
+    if (result.error) {
+      console.warn('  Page score unavailable. See the report for the failure.')
+      continue
+    }
     const icon = result.score >= 8 ? chalk.green('✓') : result.score >= 5 ? chalk.yellow('~') : chalk.red('✗')
     const scoreColor = result.score >= 8 ? chalk.green : result.score >= 5 ? chalk.yellow : chalk.red
     const findingCount = result.findings.length
@@ -466,7 +475,7 @@ export async function runDesignAudit(opts: DesignAuditOptions): Promise<void> {
   fs.writeFileSync(reportPath, report)
 
   const allFindings = results.flatMap(r => r.findings)
-  const avgScore = results.reduce((s, r) => s + r.score, 0) / results.length
+  const { avgScore, complete } = auditSummary(results)
   const critical = allFindings.filter(f => f.severity === 'critical').length
   const major = allFindings.filter(f => f.severity === 'major').length
   const minor = allFindings.filter(f => f.severity === 'minor').length
@@ -479,7 +488,7 @@ export async function runDesignAudit(opts: DesignAuditOptions): Promise<void> {
       url: opts.url,
       pages: results,
       topFixes,
-      summary: { avgScore, totalFindings: allFindings.length, critical, major, minor },
+      summary: { avgScore, complete, totalFindings: allFindings.length, critical, major, minor },
     }, null, 2))
     console.log(`  ${chalk.dim('JSON →')} ${jsonPath}`)
   }
@@ -496,7 +505,8 @@ export async function runDesignAudit(opts: DesignAuditOptions): Promise<void> {
   if (critical > 0) findingParts.push(chalk.red(`${critical} critical`))
   if (major > 0) findingParts.push(chalk.yellow(`${major} major`))
   if (minor > 0) findingParts.push(chalk.dim(`${minor} minor`))
-  console.log(`  Avg: ${avgColor(`${avgScore.toFixed(1)}/10`)}  ${chalk.dim('·')}  ${allFindings.length} findings ${findingParts.length ? chalk.dim('(') + findingParts.join(chalk.dim(' · ')) + chalk.dim(')') : ''}`)
+  const average = complete ? avgColor(`${avgScore.toFixed(1)}/10`) : chalk.yellow('incomplete audit')
+  console.log(`  Avg: ${average}  ${chalk.dim('·')}  ${allFindings.length} findings ${findingParts.length ? chalk.dim('(') + findingParts.join(chalk.dim(' · ')) + chalk.dim(')') : ''}`)
   const lowestCap = lowestRollupCap(results)
   if (lowestCap !== undefined) {
     console.log(`  ${chalk.red('⚠ Rollup capped at')} ${chalk.bold(`${lowestCap}/10`)} ${chalk.dim('— resolve ethics violations to lift the cap')}`)
@@ -508,7 +518,7 @@ export async function runDesignAudit(opts: DesignAuditOptions): Promise<void> {
   // ── Reproducibility mode: run 3x and report variance ──
   if (opts.reproducibility) {
     console.log(`  ${chalk.bold('Reproducibility test')} — running 2 additional audits…`)
-    const scores: number[] = [avgScore]
+    const scores: (number | null)[] = [complete ? avgScore : null]
     for (let rep = 0; rep < 2; rep++) {
       const repResults: PageAuditResult[] = []
       for (const url of pages) {
@@ -529,21 +539,26 @@ export async function runDesignAudit(opts: DesignAuditOptions): Promise<void> {
         })
         repResults.push(gen2 as PageAuditResult)
       }
-      const repAvg = repResults.reduce((s, r) => s + r.score, 0) / repResults.length
-      scores.push(repAvg)
-      console.log(`  ${chalk.dim(`  Rep ${rep + 2}:`)} ${repAvg.toFixed(1)}/10`)
+      const result = auditSummary(repResults)
+      scores.push(result.complete ? result.avgScore : null)
+      console.log(`  ${chalk.dim(`  Rep ${rep + 2}:`)} ${result.complete ? result.avgScore.toFixed(1) + '/10' : 'incomplete audit'}`)
     }
-    const mean = scores.reduce((a, b) => a + b, 0) / scores.length
-    const variance = Math.sqrt(scores.reduce((sum, s) => sum + (s - mean) ** 2, 0) / scores.length)
-    const pass = variance <= 0.5
-    const varColor = pass ? chalk.green : chalk.red
-    console.log(`  ${chalk.dim('Scores:')} ${scores.map(s => s.toFixed(1)).join(', ')}`)
-    console.log(`  ${chalk.dim('Mean:')} ${mean.toFixed(2)} ${chalk.dim('±')} ${varColor(variance.toFixed(2))} ${pass ? chalk.green('PASS (±0.5)') : chalk.red('FAIL (>±0.5)')}`)
+    const measured = scores.filter((s): s is number => s !== null)
+    const mean = measured.length === scores.length ? measured.reduce((a, b) => a + b, 0) / scores.length : null
+    const stddev = mean === null ? null : Math.sqrt(measured.reduce((sum, s) => sum + (s - mean) ** 2, 0) / scores.length)
+    const pass = stddev === null ? null : stddev <= 0.5
+    console.log(`  ${chalk.dim('Scores:')} ${scores.map(s => s?.toFixed(1) ?? 'unknown').join(', ')}`)
+    if (mean === null || stddev === null) {
+      console.log('  Reproducibility unknown. A repetition is missing a page or audit pass.')
+    } else {
+      const varColor = pass ? chalk.green : chalk.red
+      console.log(`  ${chalk.dim('Mean:')} ${mean.toFixed(2)} ${chalk.dim('±')} ${varColor(stddev.toFixed(2))} ${pass ? chalk.green('PASS (±0.5)') : chalk.red('FAIL (>±0.5)')}`)
+    }
     console.log('')
 
     if (opts.json) {
       const repPath = path.join(outputDir, 'reproducibility.json')
-      fs.writeFileSync(repPath, JSON.stringify({ scores, mean, stddev: variance, pass }, null, 2))
+      fs.writeFileSync(repPath, JSON.stringify({ scores, mean, stddev, pass }, null, 2))
     }
   }
 
@@ -623,7 +638,7 @@ export async function runDesignAudit(opts: DesignAuditOptions): Promise<void> {
   telemetry.emit({
     kind: 'design-audit-run',
     runId,
-    ok: true,
+    ok: complete,
     durationMs: Date.now() - runStartedAt,
     model: { provider, name: modelName },
     data: {
@@ -634,7 +649,7 @@ export async function runDesignAudit(opts: DesignAuditOptions): Promise<void> {
       outputDir,
     },
     metrics: {
-      avgScore,
+      ...(complete ? { avgScore } : {}),
       pageCount: pages.length,
       totalFindings: allFindings.length,
       criticalFindings: critical,

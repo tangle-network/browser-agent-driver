@@ -523,12 +523,13 @@
       const isAudit = !!data.pages;
       const isAgentRun = Array.isArray(data.tests);
       if (isAudit) {
+        const complete = data.summary?.complete !== false && !data.pages.some(p => p.error);
         const avg = toScore(data.summary?.avgScore).toFixed(1);
         const total = data.summary?.totalFindings ?? 0;
         meta.textContent = `design audit · ${escapeHtml(data.url ?? '')}`;
         summaryEl.innerHTML = `
           <div style="display:flex;align-items:center;gap:12px;">
-            <div style="font-size:32px;font-weight:700;">${avg}<span style="font-size:14px;color:var(--text-muted);">/10</span></div>
+            <div style="font-size:32px;font-weight:700;">${complete ? avg + '<span style="font-size:14px;color:var(--text-muted);">/10</span>' : 'Incomplete'}</div>
             <div style="font-size:12px;color:var(--text-muted);">${total} findings<br>${data.pages.length} page${data.pages.length !== 1 ? 's' : ''}</div>
           </div>
         `;
@@ -556,6 +557,11 @@
       }
     }
 
+    function partialPage(page) {
+      return page.auditResult?.error || (page.passResults && (!page.auditResult?.rollup ||
+        page.passResults.some(pass => pass.status !== 'scored')));
+    }
+
     function renderTurnList(data) {
       const list = el('turn-list');
       const items = [];
@@ -564,11 +570,14 @@
         // Design audit: list pages
         data.pages.forEach((p, i) => {
           const score = toScore(p.score);
+          const partial = partialPage(p);
+          const quality = p.error ? 'bad' : partial ? 'ok' : classifyScore(score);
+          const badge = quality === 'good' ? 'badge-success' : quality === 'ok' ? 'badge-warn' : 'badge-error';
           items.push(`
             <li class="turn-item" data-kind="page" data-index="${i}">
               <span class="turn-num">${i + 1}</span>
               <div class="turn-action"><span class="verb">${escapeHtml(urlPathname(p.url))}</span></div>
-              <span class="badge ${classifyScore(score) === 'good' ? 'badge-success' : classifyScore(score) === 'ok' ? 'badge-warn' : 'badge-error'}">${score}</span>
+              <span class="badge ${badge}">${p.error ? 'Unknown' : partial ? 'Partial' : score}</span>
             </li>
           `);
         });
@@ -1064,8 +1073,8 @@
         <div class="panel">
           <h3>Score</h3>
           <div class="panel-body" style="display:flex;align-items:baseline;gap:8px;">
-            <span style="font-size:32px;font-weight:700;">${page.score}</span>
-            <span style="color:var(--text-muted);font-size:13px;">/10</span>
+            <span style="font-size:32px;font-weight:700;">${page.error ? 'Unknown' : toScore(page.score) + '/10'}</span>
+            ${!page.error && partialPage(page) ? '<span>Partial</span>' : ''}
           </div>
         </div>
         ${page.summary ? `<div class="panel"><h3>Summary</h3><div class="panel-body">${escapeHtml(page.summary)}</div></div>` : ''}

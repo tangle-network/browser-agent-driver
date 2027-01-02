@@ -31,7 +31,16 @@ reference corpus. The prompt sees a content hash in the URL. The labels, source 
 report files and answer key stay outside the served directory. The runner records the checkout
 revision and the requested and resolved model. It pins the resolved CLI bridge route and
 flags a model substitution before spending. Use a clean build for each revision.
-Stop at the first failed audit. Open the partial results with the same review command.
+The runner stops at the first failed audit. Open partial results with the same review command.
+A new run needs one scored standard pass and a complete audit, including its multidimensional
+score. The report lists each requested pass under `pages[0].passResults`. In an older run
+with neither that field nor `summary.complete`, you can still inspect and annotate findings.
+Its comparisons stay unknown because the old format cannot establish which passes succeeded.
+
+A page with some usable passes still carries their score and findings. Check `summary.complete`
+before using the numeric average. When a whole page failed the report keeps zero as a numeric
+placeholder. For `bad design-audit --reproducibility`, an incomplete repetition has a null score
+and the comparison returns null for mean, standard deviation and pass.
 
 ```sh
 pnpm bench:design review review.html "$FIRST_RUN" "$SECOND_RUN"
@@ -43,6 +52,10 @@ only the HTML and ask them to avoid looking at its source, which contains both i
 Select the numbered `pages[0].findings` entry that calls out the specific defect, or **Not flagged**.
 A location, praise, keyword or unrelated defect cannot establish a hit. Leave ambiguous cases
 unreviewed. Save judgments before closing. A JSON download includes the cited evidence.
+Revealing the runs preserves a snapshot of the choices in `beforeReveal`. Later edits stay
+available in `judgments` with `editedAfterReveal` on the affected side. Use the snapshot for
+a comparison made before seeing the names and scores. This records choices in the current
+page only. It cannot establish what a reviewer knew beforehand.
 
 * **Original only** distinguishes the problem. **Both** and **Control only** flag it on the
   repair. **Missed** means neither. An incomplete pair is **Unknown**.

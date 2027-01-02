@@ -45,6 +45,8 @@ const $ = id => document.getElementById(id)
 const {suite, cases, runs} = JSON.parse($('data').textContent)
 const rows = []
 let revealed = false
+let beforeReveal = null
+const editedAfterReveal = new Set()
 function add(parent, tag, text = '', cls = '') {
   const el = document.createElement(tag)
   el.textContent = text
@@ -71,13 +73,14 @@ function options(box, label, report) {
 }
 function readRow({check, page, selects, reports, run, badge}) {
   const values = selects.map(s => s.value === '' ? null : Number(s.value))
-  const status = values.includes(null) ? 'Unknown' : outcome[2 * Number(!!values[0]) + Number(!!values[1])]
+  const status = reports.some(p => p.legacy) || values.includes(null) ? 'Unknown' : outcome[2 * Number(!!values[0]) + Number(!!values[1])]
   badge.textContent = revealed ? status : ''
   return {run, page, ...check, status, evidence:values.map((index,i) => ({
-    index, report:reports[i].digest, error:reports[i].error, finding:index ? reports[i].findings[index-1] : undefined
+    index, editedAfterReveal:editedAfterReveal.has(selects[i]), report:reports[i].digest, error:reports[i].error, finding:index ? reports[i].findings[index-1] : undefined
   }))}
 }
 function gap(reports, key) {
+  if (reports.some(p => p.legacy)) return 'unknown'
   const [a,b] = reports.map(p => p[key])
   return [a,b].every(Number.isFinite) ? a + ' → ' + b + ' (Δ ' + (b-a).toFixed(2) + ')' : 'unknown'
 }
@@ -119,6 +122,7 @@ for (const [n,c] of cases.entries()) {
     reports.forEach((p,i) => {
       const col = add(findings,'div')
       add(col,'small',sides[i])
+      if (p.legacy) add(col,'p','Legacy report. You can annotate the findings. Missing pass records keep this comparison unknown.')
       if (p.error || !p.findings.length) add(col,'p',p.error ?? 'No findings')
       else {
         const list = add(col,'ol')
@@ -166,15 +170,20 @@ if (!runs.length) {
   $('actions').hidden = true
   $('guide').textContent = 'Preview only. No model ran. The two subjective observations stay separate from the eleven concrete checks.'
 } else {
-  document.addEventListener('change', update)
+  document.addEventListener('change', event => {
+    if (revealed) editedAfterReveal.add(event.target)
+    update()
+  })
   $('reveal').onclick = () => {
+    beforeReveal = rows.map(readRow)
     revealed = true
+    $('guide').textContent = 'Runs revealed. Your download keeps the original judgments and identifies later edits.'
     $('reveal').hidden = true
     document.querySelectorAll('.scores').forEach(p=>p.hidden=false)
     update()
   }
   $('save').onclick = () => {
-    const data = JSON.stringify({ suite, runs, judgments:update() }, null, 2)
+    const data = JSON.stringify({ suite, runs, revealed, beforeReveal, judgments:update() }, null, 2)
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([data],{type:'application/json'}))
     a.download = 'design-judgments.json'
