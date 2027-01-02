@@ -1,18 +1,17 @@
 import type { DesignEvolveResult } from '../../../types.js'
+import { formatChange, formatScore } from './progress.js'
 
 export function generateEvolveReport(result: DesignEvolveResult): string {
   const lines: string[] = []
   lines.push('# Design Evolve Report')
   lines.push('')
-  // Sign the delta explicitly — a regression (negative delta) must not render as "(+-1.5)".
-  const sign = result.delta >= 0 ? '+' : ''
-  lines.push(`**Score:** ${result.beforeScore.toFixed(1)} → ${result.afterScore.toFixed(1)} (${sign}${result.delta.toFixed(1)})`)
+  lines.push(`**Score:** ${formatChange(result)}`)
   lines.push(`**Rounds:** ${result.rounds}`)
-  lines.push(`**Score progression:** ${result.scoreHistory.map(s => s.toFixed(1)).join(' → ')}`)
+  lines.push(`**Score progression:** ${result.scoreHistory.map(formatScore).join(' → ')}`)
   lines.push('')
 
   if (result.appliedFixes.length > 0) {
-    lines.push('## Applied Fixes')
+    lines.push(result.cssOverride && result.delta === null ? '## Generated CSS Fixes' : '## Applied Fixes')
     lines.push('')
     for (const fix of result.appliedFixes) {
       lines.push(`- \`${fix.cssSelector}\`: \`${fix.cssFix}\``)

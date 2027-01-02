@@ -44,20 +44,20 @@ export interface DesignSystemScore {
 }
 
 export interface DesignEvolveResult {
-  /** Initial audit score */
-  beforeScore: number;
-  /** Score after applying fixes */
-  afterScore: number;
-  /** Score delta (positive = improvement) */
-  delta: number;
+  /** Initial audit score, null when incomplete */
+  beforeScore: number | null;
+  /** Score after applying fixes, null when incomplete */
+  afterScore: number | null;
+  /** Score delta, null if the progression has any missing measurement */
+  delta: number | null;
   /** Rounds of fix-reaudit cycles completed */
   rounds: number;
   /** Fixes that were applied */
   appliedFixes: Array<{ cssSelector: string; cssFix: string; finding: string }>;
   /** Fixes that were generated but not applied */
   skippedFixes: Array<{ cssSelector: string; cssFix: string; reason: string }>;
-  /** Per-round scores for convergence tracking */
-  scoreHistory: number[];
+  /** Initial and per-round scores. Null preserves the position of an incomplete audit. */
+  scoreHistory: (number | null)[];
   /** Generated CSS override stylesheet */
   cssOverride: string;
 }

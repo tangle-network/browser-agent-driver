@@ -13,6 +13,7 @@ import type { PlaywrightDriver } from '../../../drivers/playwright.js'
 import type { SupportedProvider } from '../../../provider-defaults.js'
 import { cliError } from '../../../cli-ui.js'
 import { auditOnePage } from '../pipeline.js'
+import { compareScores, formatChange, formatRating, measuredScore, recordRound } from './progress.js'
 import type { resolveAuditPasses } from '../evaluate.js'
 import { getTelemetry } from '../../../telemetry/index.js'
 import type { PageAuditResult } from '../../../cli-design-audit.js'
@@ -81,7 +82,7 @@ Realize the REDESIGN TARGET above as a COHERENT SYSTEM — its type scale, colou
 AUDIT PROFILE: ${profile}
 ROUND: ${round} (${round === 1 ? 'initial fixes' : 'fixing remaining issues from previous round'})
 CURRENT SCORES:
-  Overall: ${(results.reduce((s, r) => s + r.score, 0) / results.length).toFixed(1)}/10
+  Overall: ${formatRating(measuredScore(results))}
 ${scoreBreakdowns}
 
 FINDINGS ${redesignTarget ? '(secondary — resolve while you redesign)' : 'TO FIX'} (${critical.length} critical, ${major.length} major, ${minor.length} minor):
@@ -139,11 +140,9 @@ export async function runAgentEvolveLoop(
   referenceCommonOpts?: ReferenceCommonOpts,
 ): Promise<DesignEvolveResult> {
   const telemetry = parentRunId ? getTelemetry() : undefined
-  const initialAvg = initialResults.reduce((s, r) => s + r.score, 0) / initialResults.length
-  const scoreHistory: number[] = [initialAvg]
+  const scoreHistory = [measuredScore(initialResults)]
   const appliedFixes: DesignEvolveResult['appliedFixes'] = []
   let currentResults = initialResults
-  let currentAvg = initialAvg
 
   const resolvedProjectDir = path.resolve(projectDir)
   if (!fs.existsSync(resolvedProjectDir)) {
@@ -154,11 +153,15 @@ export async function runAgentEvolveLoop(
   console.log('')
   console.log(`  ${chalk.bold('Design Evolve')} ${chalk.dim('via')} ${chalk.cyan(agentName)}`)
   console.log(`  ${chalk.dim('Project:')} ${resolvedProjectDir}`)
-  console.log(`  ${chalk.dim('Initial score:')} ${currentAvg.toFixed(1)}/10`)
+  console.log(`  ${chalk.dim('Initial score:')} ${formatRating(scoreHistory[0])}`)
   console.log(`  ${chalk.dim('Max rounds:')} ${maxRounds}`)
   console.log('')
 
   for (let round = 1; round <= maxRounds; round++) {
+    if (currentResults.every(r => r.error)) {
+      console.log(chalk.yellow('  No page could be measured. There is no evidence for another round.'))
+      break
+    }
     console.log(`  ${chalk.dim(`Round ${round}/${maxRounds}`)}`)
 
     // Reference-grounded: render the winning redesign direction so the agent
@@ -188,10 +191,10 @@ export async function runAgentEvolveLoop(
     const findingsPath = path.join(outputDir, `findings-round-${round}.json`)
     fs.writeFileSync(findingsPath, JSON.stringify({
       round,
-      score: currentAvg,
+      score: scoreHistory.at(-1),
       results: currentResults.map(r => ({
         url: r.url,
-        score: r.score,
+        score: measuredScore([r]),
         designSystemScore: r.designSystemScore,
         findings: r.findings,
       })),
@@ -264,22 +267,17 @@ export async function runAgentEvolveLoop(
       roundResults.push(result)
     }
 
-    const roundAvg = roundResults.reduce((s, r) => s + r.score, 0) / roundResults.length
-    scoreHistory.push(roundAvg)
-    const delta = roundAvg - currentAvg
-
-    const deltaStr = delta >= 0 ? chalk.green(`+${delta.toFixed(1)}`) : chalk.red(delta.toFixed(1))
-    console.log(`  ${chalk.dim('  Score:')} ${roundAvg.toFixed(1)}/10 (${deltaStr})`)
+    const { change, metrics } = recordRound(scoreHistory, roundResults)
 
     // Track what changed
     const prevFindingCount = currentResults.flatMap(r => r.findings).length
     const newFindingCount = roundResults.flatMap(r => r.findings).length
-    const resolvedCount = Math.max(0, prevFindingCount - newFindingCount)
-    if (resolvedCount > 0) {
+    const resolvedCount = change.delta === null ? null : Math.max(0, prevFindingCount - newFindingCount)
+    if (resolvedCount !== null && resolvedCount > 0) {
       appliedFixes.push({
         cssSelector: `round-${round}`,
         cssFix: `${agentName} resolved ${resolvedCount} findings`,
-        finding: `Score: ${currentAvg.toFixed(1)} → ${roundAvg.toFixed(1)}`,
+        finding: `Score: ${formatChange(change)}`,
       })
     }
 
@@ -288,7 +286,7 @@ export async function runAgentEvolveLoop(
         kind: 'design-evolve-round',
         runId: parentRunId,
         parentRunId,
-        ok: true,
+        ok: change.delta !== null,
         durationMs: 0,
         ...(provider && model ? { model: { provider, name: model } } : {}),
         data: {
@@ -298,36 +296,30 @@ export async function runAgentEvolveLoop(
         },
         metrics: {
           round,
-          beforeScore: currentAvg,
-          afterScore: roundAvg,
-          delta,
-          findingsResolved: resolvedCount,
+          ...metrics,
+          ...(resolvedCount !== null ? { findingsResolved: resolvedCount } : {}),
         },
       })
     }
 
     currentResults = roundResults
-    currentAvg = roundAvg
 
     // Check convergence
-    if (delta <= 0.1 && round > 1) {
+    if (change.delta !== null && change.delta <= 0.1 && round > 1) {
       console.log(`  ${chalk.dim('  Converged — no further improvement')}`)
       break
     }
   }
 
-  const totalDelta = currentAvg - initialAvg
-  const deltaColor = totalDelta >= 2 ? chalk.green : totalDelta > 0 ? chalk.yellow : chalk.red
+  const progress = compareScores(scoreHistory)
   console.log('')
-  console.log(`  ${chalk.bold('Evolve complete')} ${chalk.dim('via')} ${chalk.cyan(agentName)}`)
-  console.log(`  ${chalk.dim('Score:')} ${initialAvg.toFixed(1)} → ${currentAvg.toFixed(1)} (${deltaColor(totalDelta >= 0 ? `+${totalDelta.toFixed(1)}` : totalDelta.toFixed(1))})`)
+  console.log(`  ${chalk.bold(progress.delta === null ? 'Evolve incomplete' : 'Evolve complete')} ${chalk.dim('via')} ${chalk.cyan(agentName)}`)
+  console.log(`  ${chalk.dim('Score:')} ${formatChange(progress)}`)
   console.log(`  ${chalk.dim('Rounds:')} ${scoreHistory.length - 1}`)
   console.log('')
 
   return {
-    beforeScore: initialAvg,
-    afterScore: currentAvg,
-    delta: totalDelta,
+    ...progress,
     rounds: scoreHistory.length - 1,
     appliedFixes,
     skippedFixes: [],
