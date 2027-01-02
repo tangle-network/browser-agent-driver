@@ -86,7 +86,7 @@ export async function runRunCommand(values: CliValues): Promise<void> {
       bus: liveBus,
       ...(liveCancelController ? { cancelController: liveCancelController } : {}),
       port: values.port ? parseInt(values.port as string, 10) : undefined,
-      noOpen: values['no-open'] === true,
+      noOpen: values.open === false,
     });
   }
 

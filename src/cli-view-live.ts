@@ -20,7 +20,7 @@
 import * as fs from 'node:fs'
 import * as http from 'node:http'
 import * as path from 'node:path'
-import { spawn } from 'node:child_process'
+import { openInBrowser } from './cli-ui.js'
 import { fileURLToPath } from 'node:url'
 import chalk from 'chalk'
 import type { TurnEventBus, TurnEvent } from './runner/events.js'
@@ -61,17 +61,6 @@ class LiveViewError extends Error {
   constructor(message: string) {
     super(message)
     this.name = 'LiveViewError'
-  }
-}
-
-function openInBrowser(url: string): void {
-  const cmd = process.platform === 'darwin' ? 'open'
-    : process.platform === 'win32' ? 'start'
-    : 'xdg-open'
-  try {
-    spawn(cmd, [url], { detached: true, stdio: 'ignore' }).unref()
-  } catch {
-    /* best effort */
   }
 }
 
