@@ -52,7 +52,7 @@ export interface DesignEvolveResult {
   delta: number | null;
   /** Rounds of fix-reaudit cycles completed */
   rounds: number;
-  /** Fixes that were applied */
+  /** Generated CSS fixes or observed drops in the agent round’s finding count */
   appliedFixes: Array<{ cssSelector: string; cssFix: string; finding: string }>;
   /** Fixes that were generated but not applied */
   skippedFixes: Array<{ cssSelector: string; cssFix: string; reason: string }>;

@@ -11,7 +11,7 @@ export function generateEvolveReport(result: DesignEvolveResult): string {
   lines.push('')
 
   if (result.appliedFixes.length > 0) {
-    lines.push(result.cssOverride && result.delta === null ? '## Generated CSS Fixes' : '## Applied Fixes')
+    lines.push(result.cssOverride ? '## Generated CSS Fixes' : '## Changes in finding counts')
     lines.push('')
     for (const fix of result.appliedFixes) {
       lines.push(`- \`${fix.cssSelector}\`: \`${fix.cssFix}\``)

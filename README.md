@@ -120,7 +120,11 @@ bad design-audit --url http://localhost:3000 --evolve css --json  # preview CSS 
 bad design-audit --url http://localhost:3000 --evolve claude-code --project-dir ~/my-app  # auto-fix
 ```
 
-With `--evolve css`, the browser applies the generated stylesheet after each page loads and before capturing the audit. Compare `screenshots/` with `screenshots-round-1/` and inspect `design-fixes.css`. In either evolution mode, `evolve.json` records incomplete rounds as `null`. Those gaps cannot establish a score change or a resolved finding.
+With `--evolve css`, the browser applies the generated stylesheet after each page loads and before capturing the audit. Compare `screenshots/` with `screenshots-round-1/` and inspect `design-fixes.css`.
+
+With `--json`, both evolution modes record incomplete measurements as `null` in `evolve.json`. Check `beforeScore`, `afterScore` and each `scoreHistory` entry before comparing scores. A gap anywhere in the history leaves `delta` unknown.
+
+Agent rounds compare finding counts. The existing telemetry fields `resolvedCount` and `findingsResolved` record the drop from the previous count, floored at zero, for complete pairs only. To verify a particular fix, compare that issue across both captures.
 
 Reports rank **Top Fixes by ROI** — the highest-leverage changes scored by `(impact * blast / effort)`.
 

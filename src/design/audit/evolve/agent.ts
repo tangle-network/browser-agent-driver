@@ -269,14 +269,15 @@ export async function runAgentEvolveLoop(
 
     const { change, metrics } = recordRound(scoreHistory, roundResults)
 
-    // Track what changed
+    // The legacy telemetry keys measure a net decrease in the number of
+    // findings. We do not match individual issues across these two audits.
     const prevFindingCount = currentResults.flatMap(r => r.findings).length
     const newFindingCount = roundResults.flatMap(r => r.findings).length
-    const resolvedCount = change.delta === null ? null : Math.max(0, prevFindingCount - newFindingCount)
-    if (resolvedCount !== null && resolvedCount > 0) {
+    const netDecrease = change.delta === null ? null : Math.max(0, prevFindingCount - newFindingCount)
+    if (netDecrease !== null && netDecrease > 0) {
       appliedFixes.push({
         cssSelector: `round-${round}`,
-        cssFix: `${agentName} resolved ${resolvedCount} findings`,
+        cssFix: `${agentName} round, findings fell from ${prevFindingCount} to ${newFindingCount}`,
         finding: `Score: ${formatChange(change)}`,
       })
     }
@@ -292,12 +293,12 @@ export async function runAgentEvolveLoop(
         data: {
           mode: `agent:${agentName}`,
           round,
-          resolvedCount,
+          resolvedCount: netDecrease,
         },
         metrics: {
           round,
           ...metrics,
-          ...(resolvedCount !== null ? { findingsResolved: resolvedCount } : {}),
+          ...(netDecrease !== null ? { findingsResolved: netDecrease } : {}),
         },
       })
     }
