@@ -120,6 +120,10 @@ bad design-audit --url http://localhost:3000 --evolve css --json  # preview CSS 
 bad design-audit --url http://localhost:3000 --evolve claude-code --project-dir ~/my-app  # auto-fix
 ```
 
+A default v1 design audit saves the viewport screenshot locally. To let an image-capable provider score what the page looks like, add `--v1 --vision`. This sends the viewport PNG, including any visible signed-in content, to the configured scoring provider for each page pass and multidimensional score. Repetitions and evolution rounds reuse this choice. Check what the viewport contains and allow for image input costs. The JSON report records `visionRequested: true` when enabled.
+
+`--no-vision` or `--vision-strategy never` keeps v1 image sharing off. A strategy alone does not enable it. Reference-grounded audits retain their separate `--judge vision` option.
+
 With `--evolve css`, the browser applies the generated stylesheet after each page loads and before capturing the audit. Compare `screenshots/` with `screenshots-round-1/` and inspect `design-fixes.css`.
 
 With `--json`, both evolution modes record incomplete measurements as `null` in `evolve.json`. Check `beforeScore`, `afterScore` and each `scoreHistory` entry before comparing scores. A gap anywhere in the history leaves `delta` unknown.

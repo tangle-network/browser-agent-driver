@@ -68,9 +68,8 @@ export class Brain implements BrainModelHost, BrainSystemPromptHost, BrainEvalua
   private visionEnabled: boolean;
   visionStrategy: 'always' | 'never' | 'auto';
   observationMode: 'dom' | 'vision' | 'hybrid';
-  // Force streaming input on claude-code so completeVision images are not dropped
-  // (the Claude Code SDK omits image parts without it). Off by default; set only
-  // by the vision-judge wiring. See AgentConfig.claudeCodeStreamingInput.
+  // Explicit visual audits and vision judges need streaming input on claude-code.
+  // See AgentConfig.claudeCodeStreamingInput.
   claudeCodeStreamingInput: boolean;
   llmTimeoutMs: number;
   compactFirstTurn: boolean;
@@ -265,7 +264,7 @@ export class Brain implements BrainModelHost, BrainSystemPromptHost, BrainEvalua
    */
   // Public so the extracted task impls (src/brain/tasks/*) can reach it through
   // their host interfaces.
-  buildUserContent(text: string, screenshot?: string, forceVision = false): UserContent {
+  buildUserContent(text: string, screenshot?: string, forceVision = false, mediaType = 'image/jpeg'): UserContent {
     const shouldUseVision = !!screenshot && (
       this.visionStrategy === 'always'
       || (this.visionStrategy === 'auto' && forceVision)
@@ -279,7 +278,7 @@ export class Brain implements BrainModelHost, BrainSystemPromptHost, BrainEvalua
       {
         type: 'image' as const,
         image: screenshot,
-        mediaType: 'image/jpeg',
+        mediaType,
       },
     ];
   }

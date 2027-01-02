@@ -52,6 +52,8 @@ export interface AuditOnePageOptions {
   profileOverride?: string
   /** Directory to save the screenshot (skipped when undefined) */
   screenshotDir?: string
+  /** Reuse the viewport PNG for v1 page scoring when explicitly requested. */
+  v1Vision?: boolean
   /** CSS from the active evolution round, scoped to this document. */
   cssOverride?: string
   /** User-supplied rubric fragments directory */
@@ -141,8 +143,16 @@ export async function auditOnePage(opts: AuditOnePageOptions): Promise<PageAudit
     if (screenshotDir) {
       const slug = new URL(url).pathname.replace(/\//g, '_').replace(/^_/, '') || 'index'
       screenshotPath = path.join(screenshotDir, `${slug}.png`)
-      await page.screenshot({ path: screenshotPath, fullPage: false })
     }
+    // Repeat audits can run without a saved file. A single capture supplies
+    // the report and both scoring calls. Keep classification on its original input.
+    const useVision = opts.v1Vision === true && opts.evalMode !== 'reference-grounded'
+    const capture = screenshotPath || useVision
+      ? await page.screenshot({ path: screenshotPath, type: 'png', fullPage: false })
+      : undefined
+    const scoringState = useVision && capture
+      ? { ...state, screenshot: capture.toString('base64'), screenshotMediaType: 'image/png' as const }
+      : state
 
     // ── 3. Classify (or use profile override) ──
     // Layer 1 always produces an ensemble classification — either from the
@@ -224,7 +234,7 @@ export async function auditOnePage(opts: AuditOnePageOptions): Promise<PageAudit
     } else {
       result = await evaluatePage(brain, {
         url,
-        state,
+        state: scoringState,
         classification,
         rubric,
         measurements,
@@ -269,7 +279,7 @@ export async function auditOnePage(opts: AuditOnePageOptions): Promise<PageAudit
       const anchor = anchors.get(ensemble.type)
       const auditResult = await buildAuditResult({
         brain,
-        state,
+        state: scoringState,
         pageRef: url,
         ensemble,
         rubric,

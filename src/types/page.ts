@@ -11,8 +11,9 @@ export interface PageState {
   title: string;
   /** Simplified DOM snapshot (text format) */
   snapshot: string;
-  /** Screenshot as base64 JPEG (optional, for debugging) */
+  /** Base64 screenshot. Existing drivers supply JPEG unless a format is specified. */
   screenshot?: string;
+  screenshotMediaType?: 'image/jpeg' | 'image/png';
   /** Diff from previous snapshot (undefined on first observe) */
   snapshotDiff?: string;
   /** Structured diff for programmatic use (undefined on first observe) */
