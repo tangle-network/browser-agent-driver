@@ -1,5 +1,15 @@
 # @tangle-network/browser-agent-driver
 
+## 0.38.7
+
+### Patch Changes
+
+- [#203](https://github.com/tangle-network/browser-agent-driver/pull/203) [`aa42dc2`](https://github.com/tangle-network/browser-agent-driver/commit/aa42dc2ad6c574f3c4c9587da44bddd3ab7817b7) Thanks [@drewstone](https://github.com/drewstone)! - Measure CSS fixes on the page that receives them. Agent round reports describe changes in finding counts. In both evolution modes, `evolve.json` now uses `null` for unavailable `beforeScore`, `afterScore` and `scoreHistory` measurements. A gap also makes `delta` null. Check these values before calculating improvements.
+
+- [#201](https://github.com/tangle-network/browser-agent-driver/pull/201) [`66051a7`](https://github.com/tangle-network/browser-agent-driver/commit/66051a7218980a2a0c8ad4782d5cf4f5df935b63) Thanks [@drewstone](https://github.com/drewstone)! - Keep malformed design audit responses out of page scores and findings. Reports identify unscored passes. The reproducibility comparison leaves missing measurements unknown, and the paired review preserves the choices made before revealing the runs.
+  
+  Honor `--no-open` and `--no-copy`. Keep static and live viewers running when the platform browser opener is unavailable.
+
 ## 0.38.6
 
 ### Patch Changes
