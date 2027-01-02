@@ -52,6 +52,8 @@ export interface AuditOnePageOptions {
   profileOverride?: string
   /** Directory to save the screenshot (skipped when undefined) */
   screenshotDir?: string
+  /** CSS from the active evolution round, scoped to this document. */
+  cssOverride?: string
   /** User-supplied rubric fragments directory */
   userRubricsDir?: string
   /** Focused LLM audit passes to run for the subjective evaluation layer */
@@ -126,6 +128,12 @@ export async function auditOnePage(opts: AuditOnePageOptions): Promise<PageAudit
     await page.waitForTimeout(2000)
     await dismissCookieBanners(page)
 
+    // Navigation replaces the document, so apply the round's styles here,
+    // before both the model observation and the saved screenshot.
+    if (opts.cssOverride) {
+      await page.addStyleTag({ content: opts.cssOverride })
+      await page.waitForTimeout(500)
+    }
     const state = await driver.observe()
 
     // ── 2. Save screenshot ──

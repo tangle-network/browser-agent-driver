@@ -116,8 +116,15 @@ Vision-powered design quality analysis with closed-loop improvement:
 ```bash
 bad design-audit --url https://your-app.com                  # audit any URL
 bad design-audit --url https://your-app.com --pages 10       # multi-page crawl, systemic detection
+bad design-audit --url http://localhost:3000 --evolve css --json  # preview CSS in the browser
 bad design-audit --url http://localhost:3000 --evolve claude-code --project-dir ~/my-app  # auto-fix
 ```
+
+With `--evolve css`, the browser applies the generated stylesheet after each page loads and before capturing the audit. Compare `screenshots/` with `screenshots-round-1/` and inspect `design-fixes.css`.
+
+With `--json`, both evolution modes record incomplete measurements as `null` in `evolve.json`. Check `beforeScore`, `afterScore` and each `scoreHistory` entry before comparing scores. A gap anywhere in the history leaves `delta` unknown.
+
+Agent rounds compare finding counts. The existing telemetry fields `resolvedCount` and `findingsResolved` record the drop from the previous count, floored at zero, for complete pairs only. To verify a particular fix, compare that issue across both captures.
 
 Reports rank **Top Fixes by ROI** — the highest-leverage changes scored by `(impact * blast / effort)`.
 

@@ -612,22 +612,22 @@ export async function runDesignAudit(opts: DesignAuditOptions): Promise<void> {
     telemetry.emit({
       kind: 'design-evolve-run',
       runId,
-      ok: true,
+      ok: evolveResult.delta !== null,
       durationMs: Date.now() - runStartedAt,
       model: { provider, name: modelName },
       data: {
         url: opts.url,
         pages: pages.length,
-        rounds: evolveResult.scoreHistory.length - 1,
+        rounds: evolveResult.rounds,
         scoreHistory: evolveResult.scoreHistory,
         appliedFixCount: evolveResult.appliedFixes?.length ?? 0,
         evolveMode: evolveMode === 'css' ? 'css' : `agent:${evolveMode}`,
       },
       metrics: {
-        initialScore: evolveResult.scoreHistory[0] ?? 0,
-        finalScore: evolveResult.scoreHistory[evolveResult.scoreHistory.length - 1] ?? 0,
-        delta: (evolveResult.scoreHistory[evolveResult.scoreHistory.length - 1] ?? 0) - (evolveResult.scoreHistory[0] ?? 0),
-        rounds: evolveResult.scoreHistory.length - 1,
+        ...(evolveResult.beforeScore !== null ? { initialScore: evolveResult.beforeScore } : {}),
+        ...(evolveResult.afterScore !== null ? { finalScore: evolveResult.afterScore } : {}),
+        ...(evolveResult.delta !== null ? { delta: evolveResult.delta } : {}),
+        rounds: evolveResult.rounds,
       },
     })
   }

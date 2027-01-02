@@ -11,6 +11,7 @@ import type { DesignFinding, DesignEvolveResult } from '../../../types.js'
 import type { PlaywrightDriver } from '../../../drivers/playwright.js'
 import type { SupportedProvider } from '../../../provider-defaults.js'
 import { auditOnePage } from '../pipeline.js'
+import { compareScores, formatChange, formatRating, measuredScore, recordRound } from './progress.js'
 import type { resolveAuditPasses } from '../evaluate.js'
 import { getTelemetry } from '../../../telemetry/index.js'
 import type { PageAuditResult } from '../../../cli-design-audit.js'
@@ -32,20 +33,22 @@ export async function runEvolveLoop(
   referenceCommonOpts?: ReferenceCommonOpts,
 ): Promise<DesignEvolveResult> {
   const telemetry = parentRunId ? getTelemetry() : undefined
-  const initialAvg = initialResults.reduce((s, r) => s + r.score, 0) / initialResults.length
-  const scoreHistory: number[] = [initialAvg]
+  const scoreHistory = [measuredScore(initialResults)]
   const appliedFixes: DesignEvolveResult['appliedFixes'] = []
   const skippedFixes: DesignEvolveResult['skippedFixes'] = []
   let cumulativeCSS = ''
   let currentResults = initialResults
-  let currentAvg = initialAvg
 
   console.log('')
   console.log(`  ${chalk.bold('Design Evolve')} — ${maxRounds} rounds max`)
-  console.log(`  ${chalk.dim('Initial score:')} ${currentAvg.toFixed(1)}/10`)
+  console.log(`  ${chalk.dim('Initial score:')} ${formatRating(scoreHistory[0])}`)
   console.log('')
 
   for (let round = 1; round <= maxRounds; round++) {
+    if (currentResults.every(r => r.error)) {
+      console.log(chalk.yellow('  No page could be measured. There is no evidence for another round.'))
+      break
+    }
     console.log(`  ${chalk.dim(`Round ${round}/${maxRounds}`)}`)
 
     // Collect all findings with CSS fixes across all pages
@@ -62,7 +65,9 @@ export async function runEvolveLoop(
         .slice(0, 10)
 
       if (topFindings.length === 0) {
-        console.log(`  ${chalk.green('  No major/critical findings remaining')}`)
+        console.log(scoreHistory.at(-1) === null
+          ? chalk.yellow('  Incomplete audit. No usable CSS findings remain.')
+          : chalk.green('  No major/critical findings remaining'))
         break
       }
 
@@ -123,62 +128,36 @@ export async function runEvolveLoop(
 
     console.log(`  ${chalk.dim(`  Applying ${fixableFixes.length} CSS fixes…`)}`)
 
-    // Re-audit each page with CSS injected
+    // The pipeline owns navigation and injects the styles into the new document.
     const roundResults: PageAuditResult[] = []
+    const screenshotDir = path.join(outputDir, `screenshots-round-${round}`)
+    fs.mkdirSync(screenshotDir, { recursive: true })
     for (const url of pages) {
-      try {
-        await page.goto(url, { waitUntil: 'networkidle', timeout: 20_000 }).catch(() =>
-          page.goto(url, { waitUntil: 'domcontentloaded', timeout: 15_000 })
-        )
-        await page.waitForTimeout(1500)
-
-        // Inject cumulative CSS fixes
-        await page.addStyleTag({ content: cumulativeCSS })
-        await page.waitForTimeout(500)
-
-        // Take screenshot of fixed state
-        const screenshotDir = path.join(outputDir, `screenshots-round-${round}`)
-        fs.mkdirSync(screenshotDir, { recursive: true })
-
-        const result = (await auditOnePage({
-          brain,
-          driver,
-          page,
-          url,
-          profileOverride: profile,
-          screenshotDir,
-          auditPasses,
-          ...(parentRunId ? { runId: parentRunId, parentRunId } : {}),
-          ...(provider ? { provider } : {}),
-          ...(model ? { model } : {}),
-          ...(referenceCommonOpts ?? {}),
-        })) as PageAuditResult
-        roundResults.push(result)
-      } catch {
-        roundResults.push({
-          url,
-          score: currentAvg,
-          summary: 'Re-audit failed',
-          strengths: [],
-          findings: [],
-          error: 'Re-audit with CSS injection failed',
-        })
-      }
+      const result = await auditOnePage({
+        brain,
+        driver,
+        page,
+        url,
+        profileOverride: profile,
+        screenshotDir,
+        cssOverride: cumulativeCSS,
+        auditPasses,
+        ...(parentRunId ? { runId: parentRunId, parentRunId } : {}),
+        ...(provider ? { provider } : {}),
+        ...(model ? { model } : {}),
+        ...(referenceCommonOpts ?? {}),
+      })
+      roundResults.push(result as PageAuditResult)
     }
 
-    const roundAvg = roundResults.reduce((s, r) => s + r.score, 0) / roundResults.length
-    scoreHistory.push(roundAvg)
-    const delta = roundAvg - currentAvg
-
-    const deltaStr = delta >= 0 ? chalk.green(`+${delta.toFixed(1)}`) : chalk.red(delta.toFixed(1))
-    console.log(`  ${chalk.dim('  Score:')} ${roundAvg.toFixed(1)}/10 (${deltaStr})`)
+    const { change, metrics } = recordRound(scoreHistory, roundResults)
 
     if (telemetry && parentRunId) {
       telemetry.emit({
         kind: 'design-evolve-round',
         runId: parentRunId,
         parentRunId,
-        ok: true,
+        ok: change.delta !== null,
         durationMs: 0, // round-level wall time would require a per-round timer; the parent run captures total duration
         ...(provider && model ? { model: { provider, name: model } } : {}),
         data: {
@@ -188,37 +167,31 @@ export async function runEvolveLoop(
         },
         metrics: {
           round,
-          beforeScore: currentAvg,
-          afterScore: roundAvg,
-          delta,
+          ...metrics,
           fixesApplied: fixableFixes.length,
         },
       })
     }
 
     currentResults = roundResults
-    currentAvg = roundAvg
 
     // Check convergence — if no improvement, stop
-    if (delta <= 0.1 && round > 1) {
+    if (change.delta !== null && change.delta <= 0.1 && round > 1) {
       console.log(`  ${chalk.dim('  Converged — no further improvement')}`)
       break
     }
   }
 
-  const totalDelta = currentAvg - initialAvg
-  const deltaColor = totalDelta >= 2 ? chalk.green : totalDelta > 0 ? chalk.yellow : chalk.red
+  const progress = compareScores(scoreHistory)
   console.log('')
-  console.log(`  ${chalk.bold('Evolve complete')}`)
-  console.log(`  ${chalk.dim('Score:')} ${initialAvg.toFixed(1)} → ${currentAvg.toFixed(1)} (${deltaColor(`+${totalDelta.toFixed(1)}`)})`)
+  console.log(`  ${chalk.bold(progress.delta === null ? 'Evolve incomplete' : 'Evolve complete')}`)
+  console.log(`  ${chalk.dim('Score:')} ${formatChange(progress)}`)
   console.log(`  ${chalk.dim('Rounds:')} ${scoreHistory.length - 1}`)
-  console.log(`  ${chalk.dim('Fixes applied:')} ${appliedFixes.length}`)
+  console.log(`  ${chalk.dim('CSS fixes generated:')} ${appliedFixes.length}`)
   console.log('')
 
   return {
-    beforeScore: initialAvg,
-    afterScore: currentAvg,
-    delta: totalDelta,
+    ...progress,
     rounds: scoreHistory.length - 1,
     appliedFixes,
     skippedFixes,
